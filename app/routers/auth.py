@@ -17,12 +17,17 @@ def client_ip(request: Request) -> str:
 @router.post("/register", status_code=201)
 def register(data: RegisterIn, request: Request, db: DB):
     rate_limit("register:" + client_ip(request), limit=20, period=3600)
-    user = User(email=data.email.lower(), name=data.name.strip(), password_hash=hash_password(data.password))
+    user = User(
+        email=data.email.lower(),
+        name=data.name.strip(),
+        password_hash=hash_password(data.password),
+        language=data.language,
+    )
     db.add(user)
     try:
         db.commit()
     except IntegrityError:
-        raise HTTPException(409, "Эта почта уже зарегистрирована")
+        raise HTTPException(409, "email_taken")
     return make_token(user)
 
 
@@ -32,7 +37,7 @@ def login(data: LoginIn, request: Request, db: DB):
     rate_limit(f"login:{client_ip(request)}:{email}", limit=5, period=900)
     user = db.scalar(select(User).where(User.email == email, User.is_deleted.is_(False)))
     if not user or not check_password(data.password, user.password_hash):
-        raise HTTPException(401, "Неверная почта или пароль")
+        raise HTTPException(401, "bad_credentials")
     return make_token(user)
 
 

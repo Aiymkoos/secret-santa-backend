@@ -32,7 +32,7 @@ def fill(wish: Wish, data: WishIn) -> None:
 def get_my_wish(db: Session, group_id: int, wish_id: int, user: User) -> Wish:
     wish = db.scalar(select(Wish).where(Wish.id == wish_id, Wish.group_id == group_id, Wish.user_id == user.id))
     if not wish:
-        raise HTTPException(404, "Пожелание не найдено")
+        raise HTTPException(404, "wish_not_found")
     return wish
 
 

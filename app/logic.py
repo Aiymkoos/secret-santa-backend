@@ -25,13 +25,13 @@ def get_group_for_member(db: Session, group_id: int, user: User, lock: bool = Fa
     group = db.scalar(query)
     is_member = group and db.scalar(select(Member.id).where(Member.group_id == group_id, Member.user_id == user.id))
     if not is_member:
-        raise HTTPException(404, "Группа не найдена")
+        raise HTTPException(404, "group_not_found")
     return group
 
 
 def require_owner(group: Group, user: User) -> None:
     if group.owner_id != user.id:
-        raise HTTPException(403, "Это может сделать только организатор")
+        raise HTTPException(403, "owner_only")
 
 
 def run_draw(db: Session, group: Group) -> None:

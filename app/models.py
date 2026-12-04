@@ -19,6 +19,7 @@ class User(Base):
     avatar_url: Mapped[str | None] = mapped_column(String(2048))
     password_hash: Mapped[str | None] = mapped_column(String(255))
     is_deleted: Mapped[bool] = mapped_column(Boolean, default=False)
+    language: Mapped[str] = mapped_column(String(2), default="ru")  # kk / ru / en
 
 
 class Group(Base):
@@ -41,6 +42,7 @@ class Member(Base):
     group_id: Mapped[int] = mapped_column(ForeignKey("groups.id", ondelete="CASCADE"), index=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     sizes: Mapped[str | None] = mapped_column(String(300))  # одежда, обувь, кольца и т.п.
+    interests: Mapped[str | None] = mapped_column(String(500))  # хобби, что любит — для подсказок ИИ
 
 
 class Wish(Base):

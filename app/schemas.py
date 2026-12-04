@@ -3,11 +3,14 @@ from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field, HttpUrl, model_validator
 
+Language = Literal["kk", "ru", "en"]
+
 
 class RegisterIn(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
     name: str = Field(min_length=1, max_length=100)
+    language: Language = "ru"
 
 
 class LoginIn(BaseModel):
@@ -29,6 +32,7 @@ class TelegramIn(BaseModel):
 class ProfileIn(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     avatar_url: HttpUrl | None = None
+    language: Language | None = None
 
 
 class DeleteAccountIn(BaseModel):
@@ -53,8 +57,9 @@ class JoinIn(BaseModel):
     code: str = Field(min_length=1, max_length=32)
 
 
-class SizesIn(BaseModel):
+class MemberProfileIn(BaseModel):
     sizes: str | None = Field(default=None, max_length=300)
+    interests: str | None = Field(default=None, max_length=500)
 
 
 class WishIn(BaseModel):

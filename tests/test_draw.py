@@ -31,14 +31,14 @@ def test_result_is_random():
 
 
 def test_too_few_members():
-    with pytest.raises(ValueError, match="минимум 3"):
+    with pytest.raises(ValueError, match="draw_too_few"):
         make_assignments([1, 2], set())
 
 
 def test_impossible_with_exclusions():
     # первому некому дарить
-    with pytest.raises(ValueError, match="невозможна"):
+    with pytest.raises(ValueError, match="draw_impossible"):
         make_assignments([1, 2, 3], {(1, 2), (1, 3)})
     # никто не может дарить третьему
-    with pytest.raises(ValueError, match="невозможна"):
+    with pytest.raises(ValueError, match="draw_impossible"):
         make_assignments([1, 2, 3, 4], {(1, 3), (2, 3), (4, 3)})

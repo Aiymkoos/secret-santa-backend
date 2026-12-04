@@ -26,7 +26,7 @@ def find_pair(db: Session, group_id: int, user: User, channel: str) -> Assignmen
         condition = Assignment.receiver_id == user.id
     pair = db.scalar(select(Assignment).where(Assignment.group_id == group_id, condition))
     if not pair:
-        raise HTTPException(404, "Чат появится после жеребьёвки")
+        raise HTTPException(404, "chat_not_ready")
     return pair
 
 
@@ -48,11 +48,11 @@ def send_message(group_id: int, channel: Channel, data: MessageIn, db: DB, user:
     other_id = pair.receiver_id if channel == "target" else pair.giver_id
     other = db.get(User, other_id)
     if other.is_deleted:
-        raise HTTPException(409, "Собеседник удалил аккаунт")
+        raise HTTPException(409, "partner_deleted")
 
     text = data.text.strip()
     if not text:
-        raise HTTPException(422, "Пустое сообщение")
+        raise HTTPException(422, "empty_message")
     msg = Message(assignment_id=pair.id, sender_role="santa" if channel == "target" else "recipient", text=text)
     db.add(msg)
     notify(db, other_id, "message")
