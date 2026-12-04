@@ -12,7 +12,7 @@ def make_assignments(members: list[int], excluded: set[tuple[int, int]]) -> dict
     чтобы результат был случайным.
     """
     if len(set(members)) < 3:
-        raise ValueError("Для жеребьёвки нужно минимум 3 участника")
+        raise ValueError("draw_too_few")
 
     options = {}
     for giver in members:
@@ -35,6 +35,6 @@ def make_assignments(members: list[int], excluded: set[tuple[int, int]]) -> dict
     rng.shuffle(order)
     for giver in order:
         if not try_assign(giver, set()):
-            raise ValueError("С такими исключениями жеребьёвка невозможна — уберите часть исключений")
+            raise ValueError("draw_impossible")
 
     return {giver: receiver for receiver, giver in giver_of.items()}

@@ -4,10 +4,11 @@ from fastapi import APIRouter, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
-from ..auth import CurrentUser
+from .. import ai
+from ..auth import CurrentUser, rate_limit
 from ..logic import auto_draw, get_group_for_member, require_owner, run_draw, today
 from ..models import Assignment, Exclusion, Group, Member, User, Wish
-from ..schemas import ExclusionIn, GroupIn, JoinIn, SizesIn, StatusIn
+from ..schemas import ExclusionIn, GroupIn, JoinIn, MemberProfileIn, StatusIn
 from .deps import DB
 from .users import public_user
 from .wishlist import wish_json
@@ -59,7 +60,7 @@ def invite_preview(code: str, db: DB):
     """Для страницы приглашения по ссылке: показываем, куда зовут, ещё до входа."""
     group = db.scalar(select(Group).where(Group.invite_code == code))
     if not group:
-        raise HTTPException(404, "Приглашение не найдено")
+        raise HTTPException(404, "invite_not_found")
     members = db.scalar(select(func.count()).select_from(Member).where(Member.group_id == group.id))
     return {
         "title": group.title,
@@ -75,9 +76,9 @@ def invite_preview(code: str, db: DB):
 def join_group(data: JoinIn, db: DB, user: CurrentUser):
     group = db.scalar(select(Group).where(Group.invite_code == data.code))
     if not group:
-        raise HTTPException(404, "Приглашение не найдено")
+        raise HTTPException(404, "invite_not_found")
     if group.status != "open":
-        raise HTTPException(409, "Жеребьёвка в этой группе уже прошла")
+        raise HTTPException(409, "draw_already_done")
     db.add(Member(group_id=group.id, user_id=user.id))
     try:
         db.commit()
@@ -98,13 +99,15 @@ def group_details(group_id: int, db: DB, user: CurrentUser):
     }
 
 
-@router.put("/{group_id}/sizes")
-def set_my_sizes(group_id: int, data: SizesIn, db: DB, user: CurrentUser):
+@router.put("/{group_id}/me")
+def update_my_member_profile(group_id: int, data: MemberProfileIn, db: DB, user: CurrentUser):
+    """Размеры и интересы для этой группы — их увидит только мой Санта."""
     get_group_for_member(db, group_id, user)
     member = db.scalar(select(Member).where(Member.group_id == group_id, Member.user_id == user.id))
     member.sizes = (data.sizes or "").strip() or None
+    member.interests = (data.interests or "").strip() or None
     db.commit()
-    return {"sizes": member.sizes}
+    return {"sizes": member.sizes, "interests": member.interests}
 
 
 # ---- исключения и жеребьёвка (только организатор) ----
@@ -122,10 +125,10 @@ def add_exclusion(group_id: int, data: ExclusionIn, db: DB, user: CurrentUser):
     group = get_group_for_member(db, group_id, user, lock=True)
     require_owner(group, user)
     if group.status != "open":
-        raise HTTPException(409, "Жеребьёвка уже прошла")
+        raise HTTPException(409, "draw_already_done")
     member_ids = set(db.scalars(select(Member.user_id).where(Member.group_id == group_id)))
     if data.giver_id == data.receiver_id or not {data.giver_id, data.receiver_id} <= member_ids:
-        raise HTTPException(422, "Выберите двух разных участников группы")
+        raise HTTPException(422, "pick_two_members")
 
     pairs = [(data.giver_id, data.receiver_id)]
     if data.mutual:
@@ -143,10 +146,10 @@ def delete_exclusion(group_id: int, exclusion_id: int, db: DB, user: CurrentUser
     group = get_group_for_member(db, group_id, user, lock=True)
     require_owner(group, user)
     if group.status != "open":
-        raise HTTPException(409, "Жеребьёвка уже прошла")
+        raise HTTPException(409, "draw_already_done")
     exclusion = db.scalar(select(Exclusion).where(Exclusion.id == exclusion_id, Exclusion.group_id == group_id))
     if not exclusion:
-        raise HTTPException(404, "Исключение не найдено")
+        raise HTTPException(404, "exclusion_not_found")
     db.delete(exclusion)
     db.commit()
 
@@ -156,7 +159,7 @@ def draw(group_id: int, db: DB, user: CurrentUser):
     group = get_group_for_member(db, group_id, user, lock=True)
     require_owner(group, user)
     if group.status != "open":
-        raise HTTPException(409, "Жеребьёвка уже прошла")
+        raise HTTPException(409, "draw_already_done")
     try:
         run_draw(db, group)
     except ValueError as e:
@@ -174,18 +177,45 @@ def my_target(group_id: int, db: DB, user: CurrentUser):
     group = get_group_for_member(db, group_id, user)
     pair = db.scalar(select(Assignment).where(Assignment.group_id == group_id, Assignment.giver_id == user.id))
     if not pair:
-        raise HTTPException(404, "Жеребьёвка ещё не прошла")
+        raise HTTPException(404, "draw_not_done")
     target = db.get(User, pair.receiver_id)
-    sizes = db.scalar(select(Member.sizes).where(Member.group_id == group_id, Member.user_id == target.id))
+    target_member = db.scalar(select(Member).where(Member.group_id == group_id, Member.user_id == target.id))
     wishes = db.scalars(select(Wish).where(Wish.group_id == group_id, Wish.user_id == target.id))
     return {
         "recipient": public_user(target),
-        "sizes": sizes,
+        "sizes": target_member.sizes,
+        "interests": target_member.interests,
         "wishlist": [wish_json(w) for w in wishes],
         "budget": group.budget,
         "currency": group.currency,
         "bought": pair.bought,
     }
+
+
+@router.get("/{group_id}/gift-ideas")
+def gift_ideas(group_id: int, db: DB, user: CurrentUser):
+    """Идеи подарка от ИИ для моего получателя: по его вишлисту, интересам и бюджету группы."""
+    group = get_group_for_member(db, group_id, user)
+    pair = db.scalar(select(Assignment).where(Assignment.group_id == group_id, Assignment.giver_id == user.id))
+    if not pair:
+        raise HTTPException(404, "draw_not_done")
+    rate_limit(f"ai:{user.id}", limit=10, period=3600)
+
+    member = db.scalar(select(Member).where(Member.group_id == group_id, Member.user_id == pair.receiver_id))
+    wishes = db.scalars(select(Wish).where(Wish.group_id == group_id, Wish.user_id == pair.receiver_id)).all()
+    try:
+        ideas = ai.suggest_gifts(
+            wishes=[w.title + (f" ({w.comment})" if w.comment else "") for w in wishes if not w.is_anti_wish],
+            anti_wishes=[w.title for w in wishes if w.is_anti_wish],
+            interests=member.interests,
+            sizes=member.sizes,
+            budget=group.budget,
+            currency=group.currency,
+            language=user.language,
+        )
+    except ai.AIUnavailable as e:
+        raise HTTPException(503, str(e))
+    return {"budget": group.budget, "currency": group.currency, "ideas": ideas}
 
 
 @router.get("/{group_id}/status")
@@ -194,7 +224,7 @@ def my_status(group_id: int, db: DB, user: CurrentUser):
     giving = db.scalar(select(Assignment).where(Assignment.group_id == group_id, Assignment.giver_id == user.id))
     receiving = db.scalar(select(Assignment).where(Assignment.group_id == group_id, Assignment.receiver_id == user.id))
     if not giving or not receiving:
-        raise HTTPException(404, "Жеребьёвка ещё не прошла")
+        raise HTTPException(404, "draw_not_done")
     return {"bought": giving.bought, "received": receiving.received}
 
 
@@ -207,7 +237,7 @@ def update_status(group_id: int, data: StatusIn, db: DB, user: CurrentUser):
         condition = Assignment.receiver_id == user.id
     pair = db.scalar(select(Assignment).where(Assignment.group_id == group_id, condition))
     if not pair:
-        raise HTTPException(404, "Жеребьёвка ещё не прошла")
+        raise HTTPException(404, "draw_not_done")
     setattr(pair, data.kind, data.value)
     db.commit()
     return {"kind": data.kind, "value": data.value}
@@ -231,9 +261,9 @@ def reveal(group_id: int, db: DB, user: CurrentUser):
     group = get_group_for_member(db, group_id, user, lock=True)
     require_owner(group, user)
     if group.status != "drawn":
-        raise HTTPException(409, "Сначала нужна жеребьёвка")
+        raise HTTPException(409, "draw_not_done")
     if today() < group.gift_date:
-        raise HTTPException(409, "Раскрыть пары можно в день вручения")
+        raise HTTPException(409, "reveal_not_today")
     group.status = "revealed"
     db.commit()
     return {"status": "revealed"}
@@ -243,6 +273,6 @@ def reveal(group_id: int, db: DB, user: CurrentUser):
 def revealed_pairs(group_id: int, db: DB, user: CurrentUser):
     group = get_group_for_member(db, group_id, user)
     if group.status != "revealed":
-        raise HTTPException(403, "Пары ещё не раскрыты")
+        raise HTTPException(403, "pairs_hidden")
     pairs = db.scalars(select(Assignment).where(Assignment.group_id == group_id))
     return [{"giver": public_user(db.get(User, p.giver_id)), "recipient": public_user(db.get(User, p.receiver_id))} for p in pairs]

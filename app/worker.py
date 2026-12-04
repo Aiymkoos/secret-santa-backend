@@ -14,25 +14,19 @@ from sqlalchemy import delete, select
 
 from . import config
 from .db import SessionLocal
+from .i18n import t
 from .logic import auto_draw
 from .models import Notification, User
 
 log = logging.getLogger("worker")
 
-TEXTS = {
-    "draw": "🎄 Жеребьёвка прошла! Загляните в приложение — там ваш получатель.",
-    "message": "✉️ Новое сообщение в анонимном чате.",
-    "wishlist": "🎁 Ваш получатель обновил вишлист.",
-    "reminder": "⏰ Завтра день вручения подарков!",
-}
 
-
-def send_email(to: str, kind: str) -> None:
+def send_email(to: str, subject: str, text: str) -> None:
     msg = EmailMessage()
     msg["From"] = config.SMTP_FROM
     msg["To"] = to
-    msg["Subject"] = "Тайный Санта"
-    msg.set_content(TEXTS[kind])
+    msg["Subject"] = subject
+    msg.set_content(text)
     with smtplib.SMTP(config.SMTP_HOST, config.SMTP_PORT, timeout=15) as smtp:
         smtp.starttls()
         if config.SMTP_USER:
@@ -40,9 +34,9 @@ def send_email(to: str, kind: str) -> None:
         smtp.send_message(msg)
 
 
-def send_telegram(chat_id: int, kind: str) -> None:
+def send_telegram(chat_id: int, text: str) -> None:
     url = f"https://api.telegram.org/bot{config.TELEGRAM_BOT_TOKEN}/sendMessage"
-    body = json.dumps({"chat_id": chat_id, "text": TEXTS[kind]}).encode()
+    body = json.dumps({"chat_id": chat_id, "text": text}).encode()
     req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=15) as resp:
         if not json.load(resp).get("ok"):
@@ -50,12 +44,13 @@ def send_telegram(chat_id: int, kind: str) -> None:
 
 
 def deliver(user: User, kind: str, email_sender=send_email, tg_sender=send_telegram) -> None:
+    text = t(f"notify_{kind}", user.language)
     sent = False
     if user.telegram_id and config.TELEGRAM_BOT_TOKEN:
-        tg_sender(user.telegram_id, kind)
+        tg_sender(user.telegram_id, text)
         sent = True
     if user.email and config.SMTP_HOST:
-        email_sender(user.email, kind)
+        email_sender(user.email, t("notify_subject", user.language), text)
         sent = True
     if not sent:
         raise RuntimeError("нет настроенного канала для этого пользователя")

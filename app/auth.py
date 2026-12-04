@@ -40,14 +40,14 @@ def get_current_user(
     creds: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
 ) -> User:
     if not creds:
-        raise HTTPException(401, "Нужно войти в аккаунт")
+        raise HTTPException(401, "auth_required")
     try:
         payload = jwt.decode(creds.credentials, config.JWT_SECRET, algorithms=["HS256"])
         user = db.get(User, int(payload["sub"]))
     except (jwt.InvalidTokenError, KeyError, ValueError):
-        raise HTTPException(401, "Нужно войти в аккаунт")
+        raise HTTPException(401, "auth_required")
     if not user or user.is_deleted:
-        raise HTTPException(401, "Нужно войти в аккаунт")
+        raise HTTPException(401, "auth_required")
     return user
 
 
@@ -57,15 +57,15 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 def check_telegram_login(data: dict) -> None:
     """Проверка подписи Telegram Login Widget: https://core.telegram.org/widgets/login#checking-authorization"""
     if not config.TELEGRAM_BOT_TOKEN:
-        raise HTTPException(503, "Вход через Telegram не настроен")
+        raise HTTPException(503, "telegram_not_configured")
     if time.time() - data["auth_date"] > 86400:
-        raise HTTPException(401, "Данные Telegram устарели, войдите заново")
+        raise HTTPException(401, "telegram_expired")
     received_hash = data.pop("hash")
     check_string = "\n".join(f"{k}={v}" for k, v in sorted(data.items()) if v is not None)
     secret_key = hashlib.sha256(config.TELEGRAM_BOT_TOKEN.encode()).digest()
     expected = hmac.new(secret_key, check_string.encode(), hashlib.sha256).hexdigest()
     if not hmac.compare_digest(expected, received_hash):
-        raise HTTPException(401, "Неверная подпись Telegram")
+        raise HTTPException(401, "telegram_bad_signature")
 
 
 # Простой лимит попыток входа в памяти процесса. Для одного инстанса API этого хватает.
@@ -76,6 +76,6 @@ def rate_limit(key: str, limit: int = 10, period: int = 600) -> None:
     now = time.time()
     recent = [t for t in _attempts[key] if now - t < period]
     if len(recent) >= limit:
-        raise HTTPException(429, "Слишком много попыток, попробуйте позже")
+        raise HTTPException(429, "too_many_attempts")
     recent.append(now)
     _attempts[key] = recent

@@ -63,7 +63,7 @@ def test_full_scenario(client):
 
     client.post(url + "/wishlist", headers=people[1], json={"title": "Книга", "link": "https://example.com/book"})
     client.post(url + "/wishlist", headers=people[1], json={"title": "Носки", "is_anti_wish": True})
-    client.put(url + "/sizes", headers=people[1], json={"sizes": "S, обувь 37"})
+    client.put(url + "/me", headers=people[1], json={"sizes": "S, обувь 37", "interests": "настолки, кофе"})
 
     assert client.post(url + "/draw", headers=people[1]).status_code == 403  # не организатор
     assert client.post(url + "/draw", headers=people[0]).status_code == 200
@@ -77,6 +77,7 @@ def test_full_scenario(client):
 
     santa = receivers.index(ids[1])  # кто дарит Дане
     assert targets[santa]["sizes"] == "S, обувь 37"
+    assert targets[santa]["interests"] == "настолки, кофе"
     assert {w["title"] for w in targets[santa]["wishlist"]} == {"Книга", "Носки"}
 
     # анонимный чат
@@ -208,15 +209,77 @@ def test_notifications_are_sent_and_retried(client, monkeypatch):
     client.post(url + "/draw", headers=people[0])
 
     sent = []
-    process_queue(email_sender=lambda to, kind: sent.append((to, kind)))
-    assert [k for _, k in sent].count("draw") == 3
+    process_queue(email_sender=lambda to, subject, text: sent.append(text))
+    assert sum("Жеребьёвка прошла" in text for text in sent) == 3
 
     client.post(url + "/chat/target", headers=people[0], json={"text": "привет"})
 
-    def broken(to, kind):
+    def broken(*args):
         raise OSError("smtp down")
 
     assert process_queue(email_sender=broken) == 0
     with SessionLocal() as db:
         failed = db.scalar(select(Notification).where(Notification.kind == "message"))
         assert failed.attempts == 1 and failed.sent_at is None
+
+
+def test_errors_in_three_languages(client):
+    headers = signup(client, "lang")
+    for lang, text in [("kk", "Топ табылмады"), ("ru", "Группа не найдена"), ("en", "Group not found")]:
+        r = client.get("/api/groups/999", headers={**headers, "Accept-Language": lang})
+        assert r.status_code == 404
+        assert r.json() == {"detail": text, "code": "group_not_found"}
+
+
+def test_notifications_use_user_language(client, monkeypatch):
+    monkeypatch.setattr(config, "SMTP_HOST", "smtp.test")
+    people = [signup(client, n) for n in ["kz1", "kz2", "kz3"]]
+    client.patch("/api/users/me", headers=people[0], json={"name": "kz1", "language": "kk"})
+    _, url = new_group(client, people)
+    client.post(url + "/draw", headers=people[0])
+    sent = []
+    process_queue(email_sender=lambda to, subject, text: sent.append((to, subject, text)))
+    kazakh = [s for s in sent if s[0] == "kz1@test.kz" and "Жеребе тартылды" in s[2]]
+    assert kazakh and kazakh[0][1] == "Жасырын Аяз Ата"
+
+
+def test_gift_ideas(client, monkeypatch):
+    from app import ai
+
+    people = [signup(client, n) for n in ["g1", "g2", "g3"]]
+    ids = [me(client, h)["id"] for h in people]
+    _, url = new_group(client, people)
+
+    # до жеребьёвки подсказок нет
+    assert client.get(url + "/gift-ideas", headers=people[0]).status_code == 404
+    client.post(url + "/draw", headers=people[0])
+
+    santa = next(i for i in range(3) if client.get(url + "/my-target", headers=people[i]).json()["recipient"]["id"] == ids[1])
+    client.post(url + "/wishlist", headers=people[1], json={"title": "Термокружка"})
+    client.post(url + "/wishlist", headers=people[1], json={"title": "Свечи", "is_anti_wish": True})
+    client.put(url + "/me", headers=people[1], json={"interests": "горы, кофе"})
+
+    # без ключа — понятная ошибка
+    monkeypatch.setattr(config, "ANTHROPIC_API_KEY", "")
+    assert client.get(url + "/gift-ideas", headers=people[santa]).json()["code"] == "ai_not_configured"
+
+    calls = []
+
+    def fake_suggest(**kwargs):
+        calls.append(kwargs)
+        return [{"title": "Термос", "why": "для походов", "price": 4500, "search_query": "термос 0.5"}]
+
+    monkeypatch.setattr(ai, "suggest_gifts", fake_suggest)
+    r = client.get(url + "/gift-ideas", headers=people[santa])
+    assert r.status_code == 200 and r.json()["ideas"][0]["title"] == "Термос"
+    sent = calls[0]
+    assert sent["wishes"] == ["Термокружка"] and sent["anti_wishes"] == ["Свечи"]
+    assert sent["interests"] == "горы, кофе" and sent["budget"] == 5000
+
+
+def test_gift_prompt_contains_everything():
+    from app.ai import build_prompt
+
+    prompt = build_prompt(["Книга"], ["Носки"], "театр", "M", 5000, "KZT")
+    for part in ["5000 KZT", "Книга", "Носки", "театр", "M"]:
+        assert part in prompt
