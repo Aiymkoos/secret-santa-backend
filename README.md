@@ -1,83 +1,88 @@
-# Тайный Санта — серверная часть
+# 🎅 Тайный Санта — бэкенд
 
-FastAPI + PostgreSQL + уведомления по Email и в Telegram.
+API для анонимного обмена подарками: группы, вишлисты, жеребьёвка с исключениями, анонимный чат, статусы подарков, уведомления в Telegram и на почту.
 
-Бэкенд для анонимного обмена новогодними подарками:
+**Стек:** Python 3.11+, FastAPI, SQLAlchemy, PostgreSQL (локально можно SQLite), Alembic.
 
-- регистрация и вход по Email или через Telegram Login Widget, привязка Telegram к аккаунту;
-- отзываемые сессии (JWT + таблица сессий), выход с одного или всех устройств;
-- группы с приглашением по коду, роли организатора и участника;
-- вишлисты и антивишлисты («что не дарить»);
-- серверная жеребьёвка с исключениями пар и автозапуском в `draw_date`;
-- анонимный чат Санта ↔ получатель;
-- статусы «купил» / «получил» и прогресс для организатора;
-- раскрытие пар в день вручения;
-- удаление аккаунта с анонимизацией и передачей роли организатора;
-- очередь уведомлений (outbox) с повторными попытками.
-
-## Запуск локально
-
-Python 3.11+. Без `DATABASE_URL` используется SQLite-файл `santa.db`; для продакшена нужен PostgreSQL 15+.
+## Как запустить
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate          # Windows: .\.venv\Scripts\activate
+.venv\Scripts\activate            # Linux/macOS: source .venv/bin/activate
 pip install -r requirements-dev.txt
-export JWT_SECRET="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
-export CORS_ORIGINS="http://localhost:5173"
+cp .env.example .env              # и впишите JWT_SECRET
 alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
-Документация OpenAPI: <http://127.0.0.1:8000/docs>.
+Без `DATABASE_URL` создаётся локальный `santa.db` (SQLite).
+Документация и «потыкать» API: http://127.0.0.1:8000/docs
 
-Тесты: `pytest -q`. Чтобы прогнать их на PostgreSQL, задайте `TEST_DATABASE_URL`, указывающий на отдельную базу `santa_test`.
+Тесты: `pytest`
 
-## Процессы
+Уведомления и автожеребьёвку делает отдельный процесс:
 
-| Процесс | Команда | Что делает |
+```bash
+python -m app.worker
+```
+
+Через Docker: `docker compose up --build` (API + воркер + Postgres).
+
+## Структура
+
+```
+app/
+  main.py        — создание приложения, CORS, подключение роутеров
+  config.py      — настройки из переменных окружения
+  models.py      — таблицы
+  schemas.py     — входные данные запросов
+  auth.py        — пароли, JWT, вход через Telegram
+  draw.py        — алгоритм жеребьёвки
+  logic.py       — запуск жеребьёвки, уведомления, проверки доступа
+  worker.py      — рассылка уведомлений и жеребьёвка по дате
+  routers/       — эндпоинты: auth, users, groups, wishlist, chat
+tests/           — тесты алгоритма и всего сценария через API
+```
+
+## Как подключить фронтенд
+
+- Все запросы на `/api/...`, ответы в JSON.
+- После входа/регистрации приходит `access_token` — отправляйте его в заголовке `Authorization: Bearer <token>`.
+- Домен фронтенда добавьте в `CORS_ORIGINS` (через запятую).
+- Ссылка-приглашение: фронт делает страницу вида `https://ваш-сайт/join/<invite_code>`, показывает `GET /api/groups/invite/<code>` и по кнопке шлёт `POST /api/groups/join`.
+- Вход через Telegram: на фронте ставится [Telegram Login Widget](https://core.telegram.org/widgets/login), всё, что он вернул, отправляется как есть в `POST /api/auth/telegram`.
+
+## Эндпоинты
+
+| | Путь | Что делает |
 |---|---|---|
-| API | `uvicorn app.main:app` | HTTP API |
-| Воркер | `python -m app.worker` | Рассылает уведомления, раз в минуту проводит жеребьёвку в группах, у которых наступила `draw_date` |
-| Обслуживание | `python -m app.maintenance` | Удаляет истёкшие сессии, счётчики лимитов и доставленные уведомления старше 30 дней |
+| POST | `/api/auth/register` | регистрация по почте |
+| POST | `/api/auth/login` | вход по почте |
+| POST | `/api/auth/telegram` | вход через Telegram |
+| GET / PATCH / DELETE | `/api/users/me` | профиль, удаление аккаунта |
+| POST | `/api/users/me/telegram` | привязать Telegram к аккаунту |
+| GET / POST | `/api/groups` | мои группы / создать группу |
+| GET | `/api/groups/invite/{code}` | превью приглашения (без входа) |
+| POST | `/api/groups/join` | вступить по коду |
+| GET | `/api/groups/{id}` | группа и участники |
+| PUT | `/api/groups/{id}/sizes` | мои размеры для этой группы |
+| GET / POST / PATCH / DELETE | `/api/groups/{id}/wishlist` | вишлист и «что не дарить» |
+| GET / POST / DELETE | `/api/groups/{id}/exclusions` | кто кому не дарит (организатор) |
+| POST | `/api/groups/{id}/draw` | жеребьёвка (организатор) |
+| GET | `/api/groups/{id}/my-target` | мой получатель, его вишлист и размеры |
+| GET / POST | `/api/groups/{id}/chat/target` | чат с тем, кому я дарю |
+| GET / POST | `/api/groups/{id}/chat/santa` | чат с моим Сантой |
+| GET / PATCH | `/api/groups/{id}/status` | «куплен» / «получен» |
+| GET | `/api/groups/{id}/progress` | прогресс группы без имён (организатор) |
+| POST / GET | `/api/groups/{id}/reveal` | раскрыть пары в день вручения |
+
+## Анонимность
+
+- Пару видит только сам даритель (`/my-target`), организатор в том числе не видит чужие пары.
+- В чате получатель видит только роль `santa`, без id и имени.
+- Прогресс для организатора — только числа.
+- Все пары видны только после раскрытия в день вручения.
 
 ## Переменные окружения
 
-| Переменная | Назначение |
-|---|---|
-| `DATABASE_URL` | Строка подключения, например `postgresql+psycopg://santa:password@localhost:5432/santa` (или `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_PORT`) |
-| `JWT_SECRET` | Случайный секрет от 32 символов, обязателен для API |
-| `ACCESS_TOKEN_MINUTES` | Время жизни токена, по умолчанию 60 |
-| `CORS_ORIGINS` | Разрешённые домены фронтенда через запятую (в продакшене только `https://`) |
-| `TELEGRAM_BOT_TOKEN` | Токен бота для входа через Telegram и уведомлений |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, `SMTP_TLS_MODE`, `SMTP_USERNAME`, `SMTP_PASSWORD` | SMTP для писем (`SMTP_TLS_MODE` = `starttls` или `tls`) |
-| `DATE_CHECK_OFFSET_MINUTES` | Смещение от UTC в минутах для календарных дат `draw_date` и `gift_date` (например, `300` для UTC+5) |
-
-## Docker Compose
-
-```bash
-cp .env.production.example .env.production
-# заполните секреты в .env.production
-docker compose --env-file .env.production up -d --build
-```
-
-Поднимаются PostgreSQL, миграции, API, воркер, обслуживание и Caddy с автоматическим HTTPS для `DOMAIN`.
-
-## Основные эндпоинты
-
-| Метод | Путь | Описание |
-|---|---|---|
-| POST | `/api/auth/register`, `/api/auth/login`, `/api/auth/telegram` | Вход и регистрация |
-| POST | `/api/auth/logout`, `/api/auth/logout-all` | Выход |
-| GET/PATCH/DELETE | `/api/users/me` | Профиль, удаление аккаунта |
-| POST | `/api/users/me/telegram` | Привязать Telegram |
-| GET/POST | `/api/groups`, `/api/groups/join` | Мои группы, создать, вступить |
-| GET | `/api/groups/{id}` | Группа и участники |
-| GET/POST/PATCH/DELETE | `/api/groups/{id}/wishlist[/{wish_id}]` | Вишлист |
-| GET/POST/DELETE | `/api/groups/{id}/exclusions[/{exclusion_id}]` | Исключения пар (организатор) |
-| POST | `/api/groups/{id}/draw` | Жеребьёвка (организатор) |
-| GET | `/api/groups/{id}/my-target` | Мой получатель и его вишлист |
-| GET/POST | `/api/groups/{id}/chat/{target\|santa}` | Анонимный чат |
-| GET/PATCH | `/api/groups/{id}/status` | Статусы «купил» / «получил» |
-| GET | `/api/groups/{id}/progress` | Прогресс (организатор) |
-| POST/GET | `/api/groups/{id}/reveal` | Раскрытие пар |
+Смотрите `.env.example`. Обязательна только `JWT_SECRET`; для Telegram нужен `TELEGRAM_BOT_TOKEN`, для писем — `SMTP_*`.

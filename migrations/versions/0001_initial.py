@@ -1,4 +1,4 @@
-"""Initial schema, corresponding to the first prototype."""
+"""initial schema"""
 import sqlalchemy as sa
 from alembic import op
 
@@ -12,12 +12,13 @@ def upgrade():
     op.create_table(
         "users",
         sa.Column("id", sa.Integer(), primary_key=True),
-        sa.Column("email", sa.String(320), nullable=False),
+        sa.Column("email", sa.String(320), unique=True),
+        sa.Column("telegram_id", sa.BigInteger(), unique=True),
         sa.Column("name", sa.String(100), nullable=False),
         sa.Column("avatar_url", sa.String(2048)),
-        sa.Column("password_hash", sa.String(512), nullable=False),
+        sa.Column("password_hash", sa.String(255)),
+        sa.Column("is_deleted", sa.Boolean(), nullable=False),
     )
-    op.create_index("ix_users_email", "users", ["email"], unique=True)
     op.create_table(
         "groups",
         sa.Column("id", sa.Integer(), primary_key=True),
@@ -26,16 +27,16 @@ def upgrade():
         sa.Column("currency", sa.String(3), nullable=False),
         sa.Column("draw_date", sa.Date(), nullable=False),
         sa.Column("gift_date", sa.Date(), nullable=False),
-        sa.Column("invite_code", sa.String(32), nullable=False),
+        sa.Column("invite_code", sa.String(32), nullable=False, unique=True),
         sa.Column("owner_id", sa.Integer(), sa.ForeignKey("users.id"), nullable=False),
         sa.Column("status", sa.String(16), nullable=False),
     )
-    op.create_index("ix_groups_invite_code", "groups", ["invite_code"], unique=True)
     op.create_table(
         "members",
         sa.Column("id", sa.Integer(), primary_key=True),
         sa.Column("group_id", sa.Integer(), sa.ForeignKey("groups.id", ondelete="CASCADE"), nullable=False),
         sa.Column("user_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+        sa.Column("sizes", sa.String(300)),
         sa.UniqueConstraint("group_id", "user_id"),
     )
     op.create_index("ix_members_group_id", "members", ["group_id"])
@@ -79,8 +80,19 @@ def upgrade():
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
     )
     op.create_index("ix_messages_assignment_id", "messages", ["assignment_id"])
+    op.create_table(
+        "notifications",
+        sa.Column("id", sa.Integer(), primary_key=True),
+        sa.Column("user_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+        sa.Column("kind", sa.String(20), nullable=False),
+        sa.Column("send_after", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("sent_at", sa.DateTime(timezone=True)),
+        sa.Column("attempts", sa.Integer(), nullable=False),
+    )
+    op.create_index("ix_notifications_user_id", "notifications", ["user_id"])
+    op.create_index("ix_notifications_send_after", "notifications", ["send_after"])
 
 
 def downgrade():
-    for table in ("messages", "assignments", "exclusions", "wishes", "members", "groups", "users"):
+    for table in ("notifications", "messages", "assignments", "exclusions", "wishes", "members", "groups", "users"):
         op.drop_table(table)

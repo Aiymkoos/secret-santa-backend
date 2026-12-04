@@ -1,40 +1,24 @@
-import os
-
 from sqlalchemy import create_engine, event
-from sqlalchemy.engine import URL
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-if os.getenv("DATABASE_URL"):
-    DATABASE_URL = os.environ["DATABASE_URL"]
-elif os.getenv("DB_HOST"):
-    DATABASE_URL = URL.create(
-        "postgresql+psycopg",
-        username=os.getenv("DB_USER", "santa"),
-        password=os.getenv("DB_PASSWORD"),
-        host=os.environ["DB_HOST"],
-        port=int(os.getenv("DB_PORT", "5432")),
-        database=os.getenv("DB_NAME", "santa"),
-    ).render_as_string(hide_password=False)
-else:
-    DATABASE_URL = "sqlite:///./santa.db"
+from . import config
 
-if DATABASE_URL.startswith("postgresql://"):
-    DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg://", 1)
+DATABASE_URL = config.DATABASE_URL
+# Render/Railway отдают postgres://, а SQLAlchemy нужен явный драйвер
+if DATABASE_URL.startswith(("postgres://", "postgresql://")):
+    DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL.split("://", 1)[1]
 
-if os.getenv("APP_ENV") == "production" and not DATABASE_URL.startswith("postgresql+psycopg://"):
-    raise RuntimeError("Production requires PostgreSQL")
-
+is_sqlite = DATABASE_URL.startswith("sqlite")
 engine = create_engine(
     DATABASE_URL,
-    connect_args={"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {},
+    connect_args={"check_same_thread": False} if is_sqlite else {},
     pool_pre_ping=True,
 )
 
-if DATABASE_URL.startswith("sqlite"):
-
+if is_sqlite:
     @event.listens_for(engine, "connect")
-    def sqlite_foreign_keys(dbapi_connection, _):
-        dbapi_connection.execute("PRAGMA foreign_keys=ON")
+    def _enable_fk(conn, _):
+        conn.execute("PRAGMA foreign_keys=ON")
 
 
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
@@ -45,5 +29,5 @@ class Base(DeclarativeBase):
 
 
 def get_db():
-    with SessionLocal() as session:
-        yield session
+    with SessionLocal() as db:
+        yield db
