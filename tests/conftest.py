@@ -16,7 +16,6 @@ os.environ["JWT_SECRET"] = "test-secret-test-secret-test-secret-123"
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app import auth  # noqa: E402
 from app.db import Base, engine  # noqa: E402
 from app.main import app  # noqa: E402
 
@@ -25,6 +24,5 @@ from app.main import app  # noqa: E402
 def client():
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
-    auth._attempts.clear()
     with TestClient(app) as c:
         yield c

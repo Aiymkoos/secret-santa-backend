@@ -1,10 +1,10 @@
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import delete, or_, select, update
+from sqlalchemy.exc import IntegrityError
 
 from ..auth import CurrentUser, check_password, check_telegram_login, check_telegram_miniapp
 from ..models import Assignment, Exclusion, GiftPool, Group, Member, Message, Notification, PoolContribution, User, Wish
 from ..schemas import DeleteAccountIn, ProfileIn, TelegramIn, TelegramMiniAppIn
-from sqlalchemy.exc import IntegrityError
 from .deps import DB
 
 router = APIRouter(prefix="/api/users", tags=["users"])
@@ -39,7 +39,13 @@ def link_telegram(data: TelegramIn, db: DB, user: CurrentUser):
     if db.scalar(select(User.id).where(User.telegram_id == data.id, User.id != user.id)):
         raise HTTPException(409, "telegram_taken")
     user.telegram_id = data.id
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        if db.scalar(select(User.id).where(User.telegram_id == data.id, User.id != user.id)):
+            raise HTTPException(409, "telegram_taken")
+        raise
     return my_profile(user)
 
 
@@ -81,8 +87,7 @@ def delete_me(data: DeleteAccountIn, db: DB, user: CurrentUser):
         my_pairs = select(Assignment.id).where(
             Assignment.group_id == group.id, or_(Assignment.giver_id == user.id, Assignment.receiver_id == user.id)
         )
-        # Remove pools involving the deleted user as creator or recipient;
-        # leave other pools intact but remove this user's own contribution.
+        # В чужих складчинах убираем только взнос этого участника.
         db.execute(delete(GiftPool).where(GiftPool.assignment_id.in_(my_pairs)))
         db.execute(delete(PoolContribution).where(PoolContribution.user_id == user.id))
         db.execute(delete(Message).where(Message.assignment_id.in_(my_pairs)))
