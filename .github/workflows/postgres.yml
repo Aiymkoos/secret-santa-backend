@@ -1,0 +1,46 @@
+name: PostgreSQL integration
+
+on:
+  pull_request:
+  push:
+    branches: [main, 'codex/gift-pool']
+
+permissions:
+  contents: read
+
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: santa_test
+          POSTGRES_USER: santa
+          POSTGRES_PASSWORD: santa_test_only
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U santa -d santa_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql+psycopg://santa:santa_test_only@127.0.0.1:5432/santa_test
+      TEST_DATABASE_URL: postgresql+psycopg://santa:santa_test_only@127.0.0.1:5432/santa_test
+      JWT_SECRET: test-only-secret-at-least-thirty-two-characters
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: Upgrade old schema with existing data
+        run: |
+          alembic upgrade 0002_language_interests
+          python -c "import os; from sqlalchemy import create_engine, text; e=create_engine(os.environ['DATABASE_URL']); c=e.begin(); db=c.__enter__(); db.execute(text(\"INSERT INTO users (email, name, password_hash, is_deleted, language) VALUES ('legacy@example.com','Legacy','hash',false,'ru')\")); c.__exit__(None,None,None)"
+          alembic upgrade head
+          alembic check
+          python -c "import os; from sqlalchemy import create_engine, text; e=create_engine(os.environ['DATABASE_URL']); c=e.connect(); assert c.execute(text(\"SELECT count(*) FROM users WHERE email='legacy@example.com'\")).scalar_one() == 1; c.close()"
+      - name: Run all tests against PostgreSQL
+        run: pytest -q
