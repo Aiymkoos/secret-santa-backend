@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from ..auth import CurrentUser
 from ..logic import get_group_for_member, notify
 from ..models import Assignment, User, Wish
+from ..marketplaces import search_links
 from ..schemas import WishIn
 from .deps import DB
 
@@ -12,7 +13,8 @@ router = APIRouter(prefix="/api/groups/{group_id}/wishlist", tags=["wishlist"])
 
 
 def wish_json(w: Wish) -> dict:
-    return {"id": w.id, "title": w.title, "comment": w.comment, "link": w.link, "is_anti_wish": w.is_anti_wish}
+    return {"id": w.id, "title": w.title, "comment": w.comment, "link": w.link, "is_anti_wish": w.is_anti_wish,
+            "marketplace_links": {} if w.is_anti_wish else search_links(w.title)}
 
 
 def notify_my_santa(db: Session, group_id: int, user: User) -> None:

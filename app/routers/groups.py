@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from .. import ai
 from ..auth import CurrentUser, rate_limit
 from ..logic import auto_draw, get_group_for_member, require_owner, run_draw, today
+from ..marketplaces import search_links
 from ..models import Assignment, Exclusion, Group, Member, User, Wish
 from ..schemas import ExclusionIn, GroupIn, JoinIn, MemberProfileIn, StatusIn
 from .deps import DB
@@ -216,6 +217,9 @@ def gift_ideas(group_id: int, db: DB, user: CurrentUser):
         )
     except ai.AIUnavailable as e:
         raise HTTPException(503, str(e))
+    for idea in ideas:
+        query = idea.get("search_query")
+        idea["marketplace_links"] = search_links(query) if isinstance(query, str) else {}
     return {"budget": group.budget, "currency": group.currency, "ideas": ideas}
 
 
