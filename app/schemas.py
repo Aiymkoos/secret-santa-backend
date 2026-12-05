@@ -29,6 +29,10 @@ class TelegramIn(BaseModel):
     hash: str
 
 
+class TelegramMiniAppIn(BaseModel):
+    init_data: str = Field(min_length=1, max_length=8192)
+
+
 class ProfileIn(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     avatar_url: HttpUrl | None = None
