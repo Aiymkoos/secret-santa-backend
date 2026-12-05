@@ -1,9 +1,10 @@
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import delete, or_, select, update
 
-from ..auth import CurrentUser, check_password, check_telegram_login
+from ..auth import CurrentUser, check_password, check_telegram_login, check_telegram_miniapp
 from ..models import Assignment, Exclusion, GiftPool, Group, Member, Message, Notification, PoolContribution, User, Wish
-from ..schemas import DeleteAccountIn, ProfileIn, TelegramIn
+from ..schemas import DeleteAccountIn, ProfileIn, TelegramIn, TelegramMiniAppIn
+from sqlalchemy.exc import IntegrityError
 from .deps import DB
 
 router = APIRouter(prefix="/api/users", tags=["users"])
@@ -39,6 +40,20 @@ def link_telegram(data: TelegramIn, db: DB, user: CurrentUser):
         raise HTTPException(409, "telegram_taken")
     user.telegram_id = data.id
     db.commit()
+    return my_profile(user)
+
+
+@router.post("/me/telegram-miniapp")
+def link_telegram_miniapp(data: TelegramMiniAppIn, db: DB, user: CurrentUser):
+    verified = check_telegram_miniapp(data.init_data)
+    if db.scalar(select(User.id).where(User.telegram_id == verified["id"], User.id != user.id)):
+        raise HTTPException(409, "telegram_taken")
+    user.telegram_id = verified["id"]
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "telegram_taken")
     return my_profile(user)
 
 

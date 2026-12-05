@@ -2,9 +2,9 @@ from fastapi import APIRouter, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from ..auth import check_password, check_telegram_login, hash_password, make_token, rate_limit
+from ..auth import check_password, check_telegram_login, check_telegram_miniapp, hash_password, make_token, rate_limit
 from ..models import User
-from ..schemas import LoginIn, RegisterIn, TelegramIn
+from ..schemas import LoginIn, RegisterIn, TelegramIn, TelegramMiniAppIn
 from .deps import DB
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -53,4 +53,27 @@ def login_telegram(data: TelegramIn, request: Request, db: DB):
         user = User(telegram_id=data.id, name=name[:100], avatar_url=avatar)
         db.add(user)
         db.commit()
+    return make_token(user)
+
+
+@router.post("/telegram-miniapp")
+def login_telegram_miniapp(data: TelegramMiniAppIn, request: Request, db: DB):
+    rate_limit("tg-miniapp:" + client_ip(request), limit=30, period=900)
+    verified = check_telegram_miniapp(data.init_data)
+    user = db.scalar(select(User).where(User.telegram_id == verified["id"]))
+    if not user:
+        name = " ".join(filter(None, [verified["first_name"], verified.get("last_name")])).strip()
+        photo = verified.get("photo_url")
+        user = User(telegram_id=verified["id"], name=name[:100], avatar_url=photo if photo and photo.startswith("https://") else None)
+        db.add(user)
+        try:
+            db.commit()
+        except IntegrityError:
+            # Concurrent sign-ins with the same Telegram identity.
+            db.rollback()
+            user = db.scalar(select(User).where(User.telegram_id == verified["id"]))
+            if not user:
+                raise
+    if user.is_deleted:
+        raise HTTPException(401, "auth_required")
     return make_token(user)
