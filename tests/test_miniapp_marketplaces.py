@@ -103,3 +103,23 @@ def test_bot_only_replies_to_private_commands(monkeypatch):
     bot.handle_update({"message": {"chat": {"id": 100, "type": "group"}, "text": "/start"}}, send=lambda *args: sent.append(args))
     bot.handle_update({"message": {"chat": {"id": 100, "type": "private"}, "text": "hello"}}, send=lambda *args: sent.append(args))
     assert len(sent) == 1
+
+
+def test_bot_can_answer_before_miniapp_is_available(monkeypatch):
+    monkeypatch.setattr(config, "TELEGRAM_BOT_TOKEN", BOT_TOKEN)
+    monkeypatch.setattr(config, "TELEGRAM_WEBAPP_URL", "")
+    bot.validate_settings()
+    sent = []
+    bot.handle_update({"message": {"chat": {"id": 100, "type": "private"}, "text": "/start"}},
+                      send=lambda method, payload: sent.append((method, payload)))
+    assert sent[0][0] == "sendMessage"
+    assert "пока готовится" in sent[0][1]["text"]
+    assert "reply_markup" not in sent[0][1]
+
+
+def test_bot_rejects_insecure_miniapp_url(monkeypatch):
+    import pytest
+    monkeypatch.setattr(config, "TELEGRAM_BOT_TOKEN", BOT_TOKEN)
+    monkeypatch.setattr(config, "TELEGRAM_WEBAPP_URL", "http://example.com")
+    with pytest.raises(RuntimeError, match="public HTTPS URL"):
+        bot.validate_settings()
