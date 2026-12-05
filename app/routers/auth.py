@@ -52,7 +52,15 @@ def login_telegram(data: TelegramIn, request: Request, db: DB):
         avatar = data.photo_url if data.photo_url and data.photo_url.startswith("https://") else None
         user = User(telegram_id=data.id, name=name[:100], avatar_url=avatar)
         db.add(user)
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            user = db.scalar(select(User).where(User.telegram_id == data.id))
+            if not user:
+                raise
+    if user.is_deleted:
+        raise HTTPException(401, "auth_required")
     return make_token(user)
 
 
@@ -69,7 +77,7 @@ def login_telegram_miniapp(data: TelegramMiniAppIn, request: Request, db: DB):
         try:
             db.commit()
         except IntegrityError:
-            # Concurrent sign-ins with the same Telegram identity.
+            # Другой запрос мог создать пользователя, пока мы проверяли Telegram ID.
             db.rollback()
             user = db.scalar(select(User).where(User.telegram_id == verified["id"]))
             if not user:

@@ -2,8 +2,13 @@ import hashlib
 import hmac
 import time
 from datetime import date, timedelta
+from types import SimpleNamespace
+from unittest.mock import Mock
 
+import pytest
+from fastapi import HTTPException
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 from app import config
 from app.db import SessionLocal
@@ -160,6 +165,85 @@ def test_telegram_login(client, monkeypatch):
     assert profile["avatar_url"].startswith("https://t.me/")
 
     assert client.post("/api/auth/telegram", json={**payload, "first_name": "Фейк"}).status_code == 401
+
+
+def test_telegram_widget_signature_and_time_boundaries(client, monkeypatch):
+    from app import auth
+
+    monkeypatch.setattr(config, "TELEGRAM_BOT_TOKEN", BOT_TOKEN)
+    monkeypatch.setattr(auth.time, "time", lambda: 1_700_000_000)
+    for offset, status in [(0, 200), (-86400, 200), (-86401, 401), (30, 200), (31, 401)]:
+        payload = telegram_payload(id=777, first_name="Test", auth_date=1_700_000_000 + offset)
+        original = payload.copy()
+        response = client.post("/api/auth/telegram", json=payload)
+        assert response.status_code == status
+        if status == 401:
+            assert response.json()["code"] == "telegram_expired"
+        auth_data = payload.copy()
+        if status == 200:
+            auth.check_telegram_login(auth_data)
+            assert auth_data == original
+
+    payload = telegram_payload(id=777, first_name="Test")
+    assert client.post("/api/auth/telegram", json={**payload, "hash": payload["hash"].upper()}).status_code == 200
+    for bad_hash in ("", "я" * 64, "0" * 63, "0" * 64):
+        response = client.post("/api/auth/telegram", json={**payload, "hash": bad_hash})
+        assert response.status_code == 401 and response.json()["code"] == "telegram_bad_signature"
+    stale = telegram_payload(id=777, first_name="Test", auth_date=1_699_900_000)
+    assert client.post("/api/auth/telegram", json={**stale, "hash": "0" * 64}).json()["code"] == "telegram_bad_signature"
+    assert client.post("/api/auth/telegram", json={k: v for k, v in payload.items() if k != "hash"}).status_code == 422
+    assert client.post("/api/auth/telegram", json={**payload, "hash": 1}).status_code == 422
+
+
+def test_widget_login_recovers_from_concurrent_creation(monkeypatch):
+    from app.routers import auth as routes
+    from app.schemas import TelegramIn
+
+    monkeypatch.setattr(routes, "check_telegram_login", lambda data: None)
+    monkeypatch.setattr(routes, "rate_limit", lambda *args, **kwargs: None)
+    monkeypatch.setattr(routes, "make_token", lambda user: {"id": user.id})
+    payload = TelegramIn(id=7, first_name="Test", auth_date=1, hash="x")
+    request = SimpleNamespace(client=SimpleNamespace(host="test"))
+    failure = IntegrityError("insert", {}, Exception("unique"))
+    winner = SimpleNamespace(id=42, is_deleted=False)
+    db = Mock()
+    db.scalar.side_effect = [None, winner]
+    db.commit.side_effect = failure
+    assert routes.login_telegram(payload, request, db) == {"id": 42}
+    db.rollback.assert_called_once()
+
+    db = Mock()
+    db.scalar.side_effect = [None, None]
+    db.commit.side_effect = failure
+    with pytest.raises(IntegrityError):
+        routes.login_telegram(payload, request, db)
+    db.rollback.assert_called_once()
+
+    for results in ([SimpleNamespace(id=42, is_deleted=True)], [None, SimpleNamespace(id=42, is_deleted=True)]):
+        db = Mock()
+        db.scalar.side_effect = results
+        db.commit.side_effect = failure
+        with pytest.raises(HTTPException) as exc:
+            routes.login_telegram(payload, request, db)
+        assert exc.value.status_code == 401
+
+
+def test_widget_link_only_translates_confirmed_conflicts(monkeypatch):
+    from app.routers import users as routes
+    from app.schemas import TelegramIn
+
+    monkeypatch.setattr(routes, "check_telegram_login", lambda data: None)
+    payload = TelegramIn(id=7, first_name="Test", auth_date=1, hash="x")
+    failure = IntegrityError("update", {}, Exception("constraint"))
+    for owner, expected in [(42, HTTPException), (None, IntegrityError)]:
+        db = Mock()
+        db.scalar.side_effect = [None, owner]
+        db.commit.side_effect = failure
+        with pytest.raises(expected) as exc:
+            routes.link_telegram(payload, db, SimpleNamespace(id=1, telegram_id=None))
+        db.rollback.assert_called_once()
+        if owner:
+            assert exc.value.status_code == 409 and exc.value.detail == "telegram_taken"
 
 
 def test_link_telegram_to_email_account(client, monkeypatch):

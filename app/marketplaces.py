@@ -1,4 +1,4 @@
-"""Produce search links without fetching stores, prices or personal data."""
+"""Ссылки на поиск в магазинах, без запросов к их API."""
 from urllib.parse import urlencode
 
 

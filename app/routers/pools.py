@@ -1,4 +1,4 @@
-"""Private group gift pooling: record contributions, never process money."""
+"""Складчины: записываем взносы, но не проводим платежи."""
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import select
 
@@ -14,10 +14,17 @@ router = APIRouter(prefix="/api/groups/{group_id}/pools", tags=["gift-pools"])
 
 def visible_pool(db, group_id, pool_id, user, lock=False):
     group = get_group_for_member(db, group_id, user, lock=lock)
-    statement = (select(GiftPool).join(PoolContribution, PoolContribution.pool_id == GiftPool.id)
-                 .join(Assignment, Assignment.id == GiftPool.assignment_id)
-                 .where(GiftPool.id == pool_id, GiftPool.group_id == group_id,
-                        PoolContribution.user_id == user.id, Assignment.receiver_id != user.id))
+    statement = (
+        select(GiftPool)
+        .join(PoolContribution, PoolContribution.pool_id == GiftPool.id)
+        .join(Assignment, Assignment.id == GiftPool.assignment_id)
+        .where(
+            GiftPool.id == pool_id,
+            GiftPool.group_id == group_id,
+            PoolContribution.user_id == user.id,
+            Assignment.receiver_id != user.id,
+        )
+    )
     if lock:
         statement = statement.with_for_update(of=GiftPool)
     pool = db.scalar(statement)
@@ -28,8 +35,12 @@ def visible_pool(db, group_id, pool_id, user, lock=False):
 
 def pool_json(db, group, pool):
     assignment = db.get(Assignment, pool.assignment_id)
-    members = db.execute(select(PoolContribution, User).join(User, User.id == PoolContribution.user_id)
-                         .where(PoolContribution.pool_id == pool.id).order_by(PoolContribution.id)).all()
+    members = db.execute(
+        select(PoolContribution, User)
+        .join(User, User.id == PoolContribution.user_id)
+        .where(PoolContribution.pool_id == pool.id)
+        .order_by(PoolContribution.id)
+    ).all()
     return {
         "id": pool.id,
         "title": pool.title,
@@ -39,9 +50,12 @@ def pool_json(db, group, pool):
         "created_at": pool.created_at,
         "creator": public_user(db.get(User, pool.creator_id)),
         "recipient": public_user(db.get(User, assignment.receiver_id)),
-        "pledged_total": sum(c.amount for c, _ in members),
-        "paid_total": sum(c.amount for c, _ in members if c.paid),
-        "participants": [{"user": public_user(u), "amount": c.amount, "paid": c.paid} for c, u in members],
+        "pledged_total": sum(contribution.amount for contribution, _ in members),
+        "paid_total": sum(contribution.amount for contribution, _ in members if contribution.paid),
+        "participants": [
+            {"user": public_user(member), "amount": contribution.amount, "paid": contribution.paid}
+            for contribution, member in members
+        ],
     }
 
 

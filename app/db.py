@@ -15,6 +15,15 @@ engine = create_engine(
     pool_pre_ping=True,
 )
 
+# У лимитера свой пул: запрос может уже держать соединение с основной базой.
+rate_engine = create_engine(
+    DATABASE_URL,
+    connect_args={"check_same_thread": False} if is_sqlite else {},
+    pool_pre_ping=True,
+    pool_size=5,
+    max_overflow=0,
+)
+
 if is_sqlite:
     @event.listens_for(engine, "connect")
     def _enable_fk(conn, _):

@@ -1,4 +1,4 @@
-"""Optional single-instance Telegram long-polling bot."""
+"""Telegram-бот с long polling."""
 import json
 import logging
 import time
@@ -24,8 +24,12 @@ def validate_settings():
 
 def telegram_request(method, payload, timeout=40):
     url = f"https://api.telegram.org/bot{config.TELEGRAM_BOT_TOKEN}/{method}"
-    request = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"),
-                                     headers={"Content-Type": "application/json"}, method="POST")
+    request = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
     with urllib.request.urlopen(request, timeout=timeout) as response:
         body = json.load(response)
     if not body.get("ok"):
@@ -34,7 +38,6 @@ def telegram_request(method, payload, timeout=40):
 
 
 def account_message(telegram_id, command, args):
-    """Show only data owned by the Telegram user in a private chat."""
     with SessionLocal() as db:
         user = db.scalar(select(User).where(User.telegram_id == telegram_id, User.is_deleted.is_(False)))
         if not user:
@@ -125,7 +128,7 @@ def main():
                 handle_update(update)
                 offset = update["update_id"] + 1
         except Exception as exc:
-            # Never log request URLs: Telegram's token is part of the URL.
+            # В URL Telegram API есть токен, поэтому саму ошибку не логируем.
             log.warning("Telegram polling failed: %s", type(exc).__name__)
             time.sleep(5)
 

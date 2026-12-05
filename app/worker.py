@@ -16,7 +16,7 @@ from . import config
 from .db import SessionLocal
 from .i18n import t
 from .logic import auto_draw
-from .models import Notification, User
+from .models import Notification, RateLimit, User
 
 log = logging.getLogger("worker")
 
@@ -44,7 +44,7 @@ def send_telegram(chat_id: int, text: str) -> None:
 
 
 def deliver(user: User, notification: Notification, now: datetime, email_sender=send_email, tg_sender=send_telegram) -> None:
-    """Remember each successful channel so a retry does not resend it."""
+    """Повторно отправляем только по тем каналам, где была ошибка."""
     text = t(f"notify_{notification.kind}", user.language)
     available = False
     errors = []
@@ -101,6 +101,12 @@ def cleanup() -> None:
     with SessionLocal() as db:
         db.execute(delete(Notification).where(Notification.sent_at < month_ago))
         db.commit()
+    try:
+        with SessionLocal() as db:
+            db.execute(delete(RateLimit).where(RateLimit.expires_at <= time.time()))
+            db.commit()
+    except Exception as exc:
+        log.warning("Не удалось очистить лимиты: %s", type(exc).__name__)
 
 
 def main() -> None:
