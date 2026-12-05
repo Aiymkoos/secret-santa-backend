@@ -74,7 +74,8 @@ def invite_preview(code: str, db: DB):
 
 @router.post("/join")
 def join_group(data: JoinIn, db: DB, user: CurrentUser):
-    group = db.scalar(select(Group).where(Group.invite_code == data.code))
+    # Serialize joining with the draw, so a late member cannot be left without a pair.
+    group = db.scalar(select(Group).where(Group.invite_code == data.code).with_for_update())
     if not group:
         raise HTTPException(404, "invite_not_found")
     if group.status != "open":
