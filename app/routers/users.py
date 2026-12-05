@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException
 from sqlalchemy import delete, or_, select, update
 
 from ..auth import CurrentUser, check_password, check_telegram_login
-from ..models import Assignment, Exclusion, Group, Member, Message, Notification, User, Wish
+from ..models import Assignment, Exclusion, GiftPool, Group, Member, Message, Notification, PoolContribution, User, Wish
 from ..schemas import DeleteAccountIn, ProfileIn, TelegramIn
 from .deps import DB
 
@@ -49,7 +49,7 @@ def delete_me(data: DeleteAccountIn, db: DB, user: CurrentUser):
     if user.password_hash and not check_password(data.password or "", user.password_hash):
         raise HTTPException(401, "wrong_password")
 
-    groups = db.scalars(select(Group).join(Member, Member.group_id == Group.id).where(Member.user_id == user.id)).all()
+    groups = db.scalars(select(Group).join(Member, Member.group_id == Group.id).where(Member.user_id == user.id).order_by(Group.id).with_for_update(of=Group)).all()
     for group in groups:
         others = db.scalars(
             select(User.id)
@@ -66,6 +66,10 @@ def delete_me(data: DeleteAccountIn, db: DB, user: CurrentUser):
         my_pairs = select(Assignment.id).where(
             Assignment.group_id == group.id, or_(Assignment.giver_id == user.id, Assignment.receiver_id == user.id)
         )
+        # Remove pools involving the deleted user as creator or recipient;
+        # leave other pools intact but remove this user's own contribution.
+        db.execute(delete(GiftPool).where(GiftPool.assignment_id.in_(my_pairs)))
+        db.execute(delete(PoolContribution).where(PoolContribution.user_id == user.id))
         db.execute(delete(Message).where(Message.assignment_id.in_(my_pairs)))
         db.execute(
             delete(Exclusion).where(

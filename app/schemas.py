@@ -82,3 +82,30 @@ class MessageIn(BaseModel):
 class StatusIn(BaseModel):
     kind: Literal["bought", "received"]
     value: bool
+
+
+class PoolCreateIn(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    target_amount: int = Field(gt=0, le=100_000_000)
+    helper_ids: list[int] = Field(min_length=1, max_length=50)
+
+    @model_validator(mode="after")
+    def unique_helpers(self):
+        if len(set(self.helper_ids)) != len(self.helper_ids):
+            raise ValueError("Участники складчины не должны повторяться")
+        return self
+
+
+class ContributionIn(BaseModel):
+    amount: int = Field(ge=0, le=100_000_000)
+    paid: bool = False
+
+    @model_validator(mode="after")
+    def paid_amount(self):
+        if self.paid and not self.amount:
+            raise ValueError("Для отметки взноса укажите сумму")
+        return self
+
+
+class PoolStatusIn(BaseModel):
+    status: Literal["closed", "cancelled"]

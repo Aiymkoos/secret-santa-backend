@@ -7,6 +7,14 @@ LANGUAGES = ("kk", "ru", "en")
 DEFAULT_LANGUAGE = "ru"
 
 TEXTS = {
+    "pool_not_found": {"kk": "Жинақ табылмады", "ru": "Складчина не найдена", "en": "Gift pool not found"},
+    "pool_draw_required": {"kk": "Алдымен жеребе тартылуы керек", "ru": "Складчина доступна после жеребьёвки и до раскрытия", "en": "A gift pool can be created after the draw and before the reveal"},
+    "pool_invalid_helpers": {"kk": "Топтан сыйлық алушы емес қатысушыларды таңдаңыз", "ru": "Выберите участников группы, кроме себя и получателя подарка", "en": "Choose group members other than yourself and the gift recipient"},
+    "pool_empty_title": {"kk": "Сыйлық атауын жазыңыз", "ru": "Укажите название подарка", "en": "Enter a gift title"},
+    "pool_not_open": {"kk": "Жинақ жабылған", "ru": "Складчина уже закрыта", "en": "The gift pool is closed"},
+    "pool_creator_only": {"kk": "Мұны жинақты жасаған адам ғана істей алады", "ru": "Это может сделать только создатель складчины", "en": "Only the gift pool creator can do this"},
+    "pool_target_not_met": {"kk": "Белгіленген сома әлі жиналмады", "ru": "Отмеченные взносы пока меньше цели", "en": "Marked contributions have not reached the target"},
+    "notify_pool_invite": {"kk": "🎁 Сізді сыйлыққа бірге үлес қосуға шақырды. Қосымшаны ашыңыз.", "ru": "🎁 Вас пригласили в складчину на подарок. Откройте приложение.", "en": "🎁 You were invited to contribute to a group gift. Open the app."},
     # --- ошибки ---
     "auth_required": {
         "kk": "Аккаунтқа кіру керек",
