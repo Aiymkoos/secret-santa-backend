@@ -92,6 +92,8 @@ class Notification(Base):
     kind: Mapped[str] = mapped_column(String(20))  # draw / message / wishlist / reminder
     send_after: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    telegram_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    email_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     attempts: Mapped[int] = mapped_column(Integer, default=0)
 
 

@@ -43,17 +43,31 @@ def send_telegram(chat_id: int, text: str) -> None:
             raise RuntimeError("Telegram не принял сообщение")
 
 
-def deliver(user: User, kind: str, email_sender=send_email, tg_sender=send_telegram) -> None:
-    text = t(f"notify_{kind}", user.language)
-    sent = False
+def deliver(user: User, notification: Notification, now: datetime, email_sender=send_email, tg_sender=send_telegram) -> None:
+    """Remember each successful channel so a retry does not resend it."""
+    text = t(f"notify_{notification.kind}", user.language)
+    available = False
+    errors = []
     if user.telegram_id and config.TELEGRAM_BOT_TOKEN:
-        tg_sender(user.telegram_id, text)
-        sent = True
+        available = True
+        if notification.telegram_sent_at is None:
+            try:
+                tg_sender(user.telegram_id, text)
+                notification.telegram_sent_at = now
+            except Exception as exc:
+                errors.append(f"telegram:{type(exc).__name__}")
     if user.email and config.SMTP_HOST:
-        email_sender(user.email, t("notify_subject", user.language), text)
-        sent = True
-    if not sent:
-        raise RuntimeError("нет настроенного канала для этого пользователя")
+        available = True
+        if notification.email_sent_at is None:
+            try:
+                email_sender(user.email, t("notify_subject", user.language), text)
+                notification.email_sent_at = now
+            except Exception as exc:
+                errors.append(f"email:{type(exc).__name__}")
+    if not available:
+        raise RuntimeError("no_configured_channel")
+    if errors:
+        raise RuntimeError(", ".join(errors))
 
 
 def process_queue(email_sender=send_email, tg_sender=send_telegram) -> int:
@@ -71,13 +85,13 @@ def process_queue(email_sender=send_email, tg_sender=send_telegram) -> int:
         for n in due:
             user = db.get(User, n.user_id)
             try:
-                deliver(user, n.kind, email_sender, tg_sender)
+                deliver(user, n, now, email_sender, tg_sender)
                 n.sent_at = now
                 done += 1
             except Exception as e:
                 n.attempts += 1
                 n.send_after = now + timedelta(minutes=2 ** n.attempts)
-                log.warning("уведомление %s не отправлено: %s", n.id, e)
+                log.warning("уведомление %s не отправлено: %s", n.id, type(e).__name__)
         db.commit()
     return done
 
