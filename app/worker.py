@@ -45,6 +45,9 @@ def send_telegram(chat_id: int, text: str) -> None:
 
 def deliver(user: User, notification: Notification, now: datetime, email_sender=send_email, tg_sender=send_telegram) -> None:
     """Повторно отправляем только по тем каналам, где была ошибка."""
+    setting = {"message": "chat", "wishlist": "chat", "pool_invite": "status"}.get(notification.kind, notification.kind)
+    if (user.notification_preferences or {}).get(setting, True) is False:
+        return
     text = t(f"notify_{notification.kind}", user.language)
     available = False
     errors = []
