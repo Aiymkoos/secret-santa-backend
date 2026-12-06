@@ -110,6 +110,13 @@ export interface Wishlist {
   items: WishItem[]
   /** «Не дарить»: что точно не нужно */
   avoid: string
+  /** Размеры и интересы получателя (приходят только дарителю) */
+  about?: AboutMe
+}
+
+export interface AboutMe {
+  sizes: string
+  interests: string
 }
 
 export type WishItemPayload = Omit<WishItem, 'id'>

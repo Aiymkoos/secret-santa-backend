@@ -1,7 +1,7 @@
 import { USE_MOCKS } from './config'
 import { request } from './http'
 import { mockWishlist } from './mock/wishlistMock'
-import type { WishItem, WishItemPayload, Wishlist } from './types'
+import type { AboutMe, WishItem, WishItemPayload, Wishlist } from './types'
 
 export type ServerWish = { id: number; title: string; link: string | null; comment: string | null; is_anti_wish: boolean; marketplace_links?: { kaspi?: string; wildberries?: string } }
 export function adaptWishes(items: ServerWish[]): Wishlist {
@@ -37,6 +37,15 @@ export const wishlistApi = {
   remove(groupId: number, itemId: number): Promise<void> {
     if (USE_MOCKS) return mockWishlist.remove(groupId, itemId)
     return request<void>(`/groups/${groupId}/wishlist/${itemId}`, { method: 'DELETE' })
+  },
+  async getAbout(groupId: number): Promise<AboutMe> {
+    if (USE_MOCKS) return mockWishlist.getAbout(groupId)
+    const data = await request<{ sizes: string | null; interests: string | null }>(`/groups/${groupId}/me`)
+    return { sizes: data.sizes ?? '', interests: data.interests ?? '' }
+  },
+  async setAbout(groupId: number, value: AboutMe): Promise<void> {
+    if (USE_MOCKS) return mockWishlist.setAbout(groupId, value)
+    await request(`/groups/${groupId}/me`, { method: 'PUT', body: { sizes: value.sizes || null, interests: value.interests || null } })
   },
   async setAvoid(groupId: number, avoid: string): Promise<void> {
     if (USE_MOCKS) return mockWishlist.setAvoid(groupId, avoid)

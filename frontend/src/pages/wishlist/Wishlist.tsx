@@ -1,4 +1,4 @@
-import { Prohibit } from '@phosphor-icons/react'
+import { Prohibit, Ruler } from '@phosphor-icons/react'
 import { useNavigate } from 'react-router-dom'
 import { wishlistApi } from '../../api/wishlist'
 import { Button } from '../../components/ui/Button'
@@ -13,6 +13,8 @@ export default function Wishlist() {
   const navigate = useNavigate()
   const groupId = useGroupId()
   const { data, loading, error, reload } = useAsync(() => wishlistApi.get(groupId), groupId)
+  const about = useAsync(() => wishlistApi.getAbout(groupId), `about-${groupId}`)
+  const aboutText = [about.data?.sizes, about.data?.interests].filter(Boolean).join(' · ')
   const base = `/groups/${groupId}/wishlist`
   const empty = data && data.items.length === 0 && !data.avoid
 
@@ -28,6 +30,7 @@ export default function Wishlist() {
             <EmptyState art={<Illustration name="wishlist-empty" />} title={t('wishlist.empty.title')} text={t('wishlist.empty.text')} />
             <Button onClick={() => navigate(`${base}/new`)}>{t('wishlist.empty.add')}</Button>
             <Button variant="secondary" onClick={() => navigate(`${base}/avoid`)}>{t('wishlist.avoid')}</Button>
+            <Button variant="secondary" onClick={() => navigate(`${base}/about`)}>{t('about.title')}</Button>
           </div>
         </div>
       </main>
@@ -61,6 +64,7 @@ export default function Wishlist() {
                 })}
               </div>
               <ListItem icon={<Prohibit size={20} />} name="" title={t('wishlist.avoid')} subtitle={data.avoid || t('wishlist.avoid.empty')} chevron onClick={() => navigate(`${base}/avoid`)} />
+              <ListItem icon={<Ruler size={20} />} name="" title={t('about.title')} subtitle={aboutText || t('about.empty')} chevron onClick={() => navigate(`${base}/about`)} />
             </>
           )}
         </div>

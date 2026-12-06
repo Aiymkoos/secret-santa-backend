@@ -387,3 +387,15 @@ def test_members_see_exclusions(client):
     client.post(url + "/exclusions", headers=people[0], json={"giver_id": ids[1], "receiver_id": ids[2], "mutual": True})
     visible = client.get(url + "/exclusions", headers=people[1]).json()
     assert {(e["giver_id"], e["receiver_id"]) for e in visible} == {(ids[1], ids[2]), (ids[2], ids[1])}
+
+
+def test_member_sizes_and_interests_visible_only_to_santa(client):
+    people = [signup(client, n) for n in ["sz1", "sz2", "sz3"]]
+    _, url = new_group(client, people)
+    assert client.get(url + "/me", headers=people[1]).json() == {"sizes": None, "interests": None}
+    client.put(url + "/me", headers=people[1], json={"sizes": "M, обувь 38", "interests": "йога"})
+    assert client.get(url + "/me", headers=people[1]).json() == {"sizes": "M, обувь 38", "interests": "йога"}
+    client.post(url + "/draw", headers=people[0])
+    santa = next(h for h in people if client.get(url + "/my-target", headers=h).json()["recipient"]["name"] == "sz2")
+    target = client.get(url + "/my-target", headers=santa).json()
+    assert target["sizes"] == "M, обувь 38" and target["interests"] == "йога"

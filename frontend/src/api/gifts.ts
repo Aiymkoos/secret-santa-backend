@@ -8,8 +8,8 @@ import { adaptWishes, type ServerWish } from './wishlist'
 export const giftsApi = {
   async recipientWishlist(groupId: number): Promise<Wishlist> {
     if (USE_MOCKS) return mockGifts.recipientWishlist(groupId)
-    const target = await request<{ wishlist: ServerWish[] }>(`/groups/${groupId}/my-target`)
-    return adaptWishes(target.wishlist)
+    const target = await request<{ wishlist: ServerWish[]; sizes: string | null; interests: string | null }>(`/groups/${groupId}/my-target`)
+    return { ...adaptWishes(target.wishlist), about: { sizes: target.sizes ?? '', interests: target.interests ?? '' } }
   },
   async chat(groupId: number, thread: ChatThread): Promise<ChatMessage[]> {
     if (USE_MOCKS) return mockGifts.chat(groupId, thread)

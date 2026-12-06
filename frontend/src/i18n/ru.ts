@@ -394,7 +394,7 @@ export const ru = {
   'system.loading': 'Загрузка…',
   'ideas.title': 'Идеи от ИИ',
   'ideas.basis': 'Учли вишлист и бюджет',
-  'ideas.basis.text': 'Бюджет до {amount} ₸, без алкоголя и парфюма',
+  'ideas.basis.text': 'Бюджет до {amount} ₸, без того, что в списке «Не дарить»',
   'ideas.more': 'Показать другие идеи',
   'ideas.loading': 'ИИ подбирает идеи…',
   'ideas.priceUpTo': 'до {price} ₸',
@@ -510,6 +510,14 @@ export const ru = {
   'tg.link.openBot': 'Открыть бота',
   'tg.link.error': 'Не удалось получить код. Попробуйте ещё раз.',
   'tg.invite.howto': 'Откройте нужную группу и выберите «Пригласить ещё».',
+  'about.title': 'Размеры и интересы',
+  'about.hint': 'Увидит только ваш Санта: так проще угадать с размером и подарком',
+  'about.sizes': 'Размеры',
+  'about.sizes.placeholder': 'Одежда M, обувь 38, кольцо 17',
+  'about.interests': 'Интересы',
+  'about.interests.placeholder': 'Горы, кофе, настолки',
+  'about.empty': 'Добавьте размеры и увлечения',
+  'about.error.long': 'Не больше {max} символов',
 }
 
 export type Dictionary = typeof ru

@@ -212,6 +212,13 @@ def remind_members(group_id: int, data: RemindIn, db: DB, user: CurrentUser):
     return {"queued": len(targets)}
 
 
+@router.get("/{group_id}/me")
+def my_member_profile(group_id: int, db: DB, user: CurrentUser):
+    get_group_for_member(db, group_id, user)
+    member = db.scalar(select(Member).where(Member.group_id == group_id, Member.user_id == user.id))
+    return {"sizes": member.sizes, "interests": member.interests}
+
+
 @router.put("/{group_id}/me")
 def update_my_member_profile(group_id: int, data: MemberProfileIn, db: DB, user: CurrentUser):
     """Размеры и интересы для этой группы — их увидит только мой Санта."""

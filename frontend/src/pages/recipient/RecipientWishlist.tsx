@@ -1,4 +1,4 @@
-import { Prohibit } from '@phosphor-icons/react'
+import { Prohibit, Ruler, Sparkle } from '@phosphor-icons/react'
 import { giftsApi } from '../../api/gifts'
 import { Button } from '../../components/ui/Button'
 import { ListItem, Loader, ScreenHeader, TopBar } from '../../components/ui/kit'
@@ -38,6 +38,8 @@ export default function RecipientWishlist() {
           {data && (
             <>
               {data.avoid && <ListItem icon={<Prohibit size={20} />} name="" title={t('wishlist.avoid')} subtitle={data.avoid} />}
+              {data.about?.sizes && <ListItem icon={<Ruler size={20} />} name="" title={t('about.sizes')} subtitle={data.about.sizes} />}
+              {data.about?.interests && <ListItem icon={<Sparkle size={20} />} name="" title={t('about.interests')} subtitle={data.about.interests} />}
               <div className="list">
                 {data.items.length === 0 && <p className="title-block__subtitle">{t('recipient.wishlist.empty')}</p>}
                 {data.items.map((item) => {

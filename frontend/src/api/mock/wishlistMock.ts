@@ -1,5 +1,5 @@
 import { ApiError } from '../http'
-import type { WishItem, WishItemPayload, Wishlist } from '../types'
+import type { WishItem, WishItemPayload, Wishlist, AboutMe } from '../types'
 import { delay } from './delay'
 import { persisted } from './persist'
 import { store } from './store'
@@ -28,6 +28,8 @@ function sync(groupId: number) {
   store.update(groupId, { my_wishlist_count: list(groupId).items.length })
 }
 
+const about = new Map<number, AboutMe>()
+
 export const mockWishlist = {
   async get(groupId: number): Promise<Wishlist> {
     await delay(250)
@@ -55,6 +57,14 @@ export const mockWishlist = {
     const wl = list(groupId)
     wl.items = wl.items.filter((i) => i.id !== itemId)
     sync(groupId)
+  },
+  async getAbout(groupId: number): Promise<AboutMe> {
+    await delay(100)
+    return about.get(groupId) ?? { sizes: '', interests: '' }
+  },
+  async setAbout(groupId: number, value: AboutMe): Promise<void> {
+    await delay(200)
+    about.set(groupId, value)
   },
   async setAvoid(groupId: number, avoid: string): Promise<void> {
     await delay(200)

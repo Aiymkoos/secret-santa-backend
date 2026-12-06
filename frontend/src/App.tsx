@@ -17,6 +17,7 @@ import GroupMembers from './pages/groups/GroupMembers'
 import MemberCard from './pages/groups/MemberCard'
 import Wishlist from './pages/wishlist/Wishlist'
 import { EditWishItem, NewWishItem } from './pages/wishlist/WishItemForm'
+import AboutForm from './pages/wishlist/AboutForm'
 import AvoidForm from './pages/wishlist/AvoidForm'
 import DrawFlow from './pages/draw/DrawFlow'
 import { RecipientCard } from './pages/recipient/Recipient'
@@ -66,6 +67,7 @@ export default function App() {
       <Route path="/groups/:id/wishlist" element={<Wishlist />} />
       <Route path="/groups/:id/wishlist/new" element={<NewWishItem />} />
       <Route path="/groups/:id/wishlist/avoid" element={<AvoidForm />} />
+      <Route path="/groups/:id/wishlist/about" element={<AboutForm />} />
       <Route path="/groups/:id/wishlist/:itemId" element={<EditWishItem />} />
       <Route path="/groups/:id/recipient" element={<RecipientCard />} />
       <Route path="/groups/:id/recipient/bought" element={<RecipientCard confirm />} />
