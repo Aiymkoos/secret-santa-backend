@@ -26,7 +26,7 @@ export default function JoinByCode() {
       const { id } = await groupsApi.join(code.trim())
       navigate(`/groups/${id}`, { replace: true })
     } catch (e) {
-      setError(e instanceof ApiError && (e.status === 404 || e.status === 400) ? t('join.error.notFound') : e instanceof ApiError && e.status === 409 ? 'Жеребьёвка в этой группе уже прошла: вступить нельзя.' : t(generalErrorKey(e)))
+      setError(e instanceof ApiError && (e.status === 404 || e.status === 400) ? t('join.error.notFound') : e instanceof ApiError && e.status === 409 ? t('join.error.closed') : t(generalErrorKey(e)))
     } finally {
       setLoading(false)
     }

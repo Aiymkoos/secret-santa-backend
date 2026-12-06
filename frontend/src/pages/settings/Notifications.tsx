@@ -12,7 +12,7 @@ export default function Notifications() {
         <div className="stack__grow">
           <TopBar fallback="/settings" />
           <ScreenHeader title={t('settings.notifications')} />
-          {loading && <p>Загружаем настройки…</p>}
+          {loading && <p>{t('system.loading')}</p>}
           {error && <p className="form-error" role="alert">{error}</p>}
           <SettingsGroup
             label={t('notif.events')}

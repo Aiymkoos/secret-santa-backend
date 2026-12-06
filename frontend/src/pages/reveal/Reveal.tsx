@@ -38,7 +38,7 @@ function Body({ group }: { group: Group }) {
       await giftsApi.publishReveal(group.id)
       navigate(`${base}/reveal/list`, { replace: true })
     } catch {
-      setError('Не удалось открыть пары. Проверьте дату вручения и попробуйте снова.')
+      setError(t('reveal.publishError'))
       setBusy(false)
     }
   }
@@ -75,9 +75,9 @@ function Body({ group }: { group: Group }) {
           {revealDay ? (
             <Button onClick={() => navigate(`${base}/reveal/list`)}>{t('reveal.day.button')}</Button>
           ) : canPublish ? (
-            <Button onClick={publish} loading={busy}>Открыть пары участникам</Button>
+            <Button onClick={publish} loading={busy}>{t('reveal.publish')}</Button>
           ) : (
-            <p className="title-block__subtitle">В день вручения организатор откроет пары.</p>
+            <p className="title-block__subtitle">{t('reveal.waitOrganizer')}</p>
           )}
           {error && <p className="form-error" role="alert">{error}</p>}
         </div>

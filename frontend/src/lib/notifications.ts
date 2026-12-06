@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { USE_MOCKS } from '../api/config'
 import { request } from '../api/http'
+import { useI18n } from '../i18n'
 
 export type NotificationKey = 'draw' | 'chat' | 'status' | 'reminder'
 export type NotificationPrefs = Record<NotificationKey, boolean>
@@ -14,6 +15,7 @@ function readMock(): NotificationPrefs {
 }
 
 export function useNotificationPrefs() {
+  const { t } = useI18n()
   const [prefs, setPrefs] = useState<NotificationPrefs>(() => USE_MOCKS ? readMock() : DEFAULTS)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(!USE_MOCKS)
@@ -23,10 +25,10 @@ export function useNotificationPrefs() {
     let mounted = true
     request<NotificationPrefs>('/users/me/notification-settings')
       .then((value) => { if (mounted) setPrefs(value) })
-      .catch(() => { if (mounted) setError('Не удалось загрузить настройки уведомлений.') })
+      .catch(() => { if (mounted) setError(t('notif.loadError')) })
       .finally(() => { if (mounted) setLoading(false) })
     return () => { mounted = false }
-  }, [])
+  }, [t])
   const set = useCallback((key: NotificationKey, value: boolean) => {
     if (busy.current || loading) return
     const next = { ...prefs, [key]: value }
@@ -39,8 +41,8 @@ export function useNotificationPrefs() {
     setError('')
     request<NotificationPrefs>('/users/me/notification-settings', { method: 'PUT', body: next })
       .then(setPrefs)
-      .catch(() => setError('Не удалось сохранить настройку уведомлений.'))
+      .catch(() => setError(t('notif.saveError')))
       .finally(() => { busy.current = false })
-  }, [prefs, loading])
+  }, [prefs, loading, t])
   return { prefs, set, error, loading }
 }

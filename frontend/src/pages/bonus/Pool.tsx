@@ -137,11 +137,11 @@ export function PoolProgress() {
           />
           <div className="list">
             {data.contributions.map((c, i) => (
-              <ListItem key={`${c.member}${i}`} name={c.member} title={c.member} subtitle={c.paid ? `${formatMoney(c.amount, lang)} ₸ — сам(а) отметил(а), что передал(а) деньги (подтверждения нет)` : t('pool.contributed', { amount: formatMoney(c.amount, lang) })} />
+              <ListItem key={`${c.member}${i}`} name={c.member} title={c.member} subtitle={c.paid ? t('pool.paidSelf', { amount: formatMoney(c.amount, lang) }) : t('pool.contributed', { amount: formatMoney(c.amount, lang) })} />
             ))}
           </div>
         </div>
-        <p className="title-block__subtitle">{`Отмечено как переданное: ${formatMoney(markedPaid, lang)} из ${formatMoney(data.target, lang)} ₸. Платежи здесь не проводятся и не проверяются.`}</p>
+        <p className="title-block__subtitle">{t('pool.paidTotal', { done: formatMoney(markedPaid, lang), total: formatMoney(data.target, lang) })}</p>
         {!mine?.paid && (
           <Button onClick={() => void contribute(false)} loading={busy} variant={mine?.amount ? 'secondary' : 'primary'}>
             {t('pool.contribute')}
@@ -149,7 +149,7 @@ export function PoolProgress() {
         )}
         {!!mine?.amount && !mine.paid && (
           <Button onClick={() => void contribute(true)} loading={busy}>
-            Я передал(а) деньги
+            {t('pool.paid')}
           </Button>
         )}
         {error && <p className="form-error" role="alert">{error}</p>}

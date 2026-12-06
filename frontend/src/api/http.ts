@@ -13,6 +13,16 @@ export class ApiError extends Error {
   }
 }
 
+function currentLanguage() {
+  try {
+    const saved = localStorage.getItem('santa_lang')
+    if (saved === 'kk' || saved === 'en' || saved === 'ru') return saved
+  } catch {
+    /* storage unavailable */
+  }
+  return 'ru'
+}
+
 /** Сетевая ошибка (нет ответа от сервера) — отличаем от ответов с кодами 4xx/5xx. */
 export class NetworkError extends Error {
   constructor() {
@@ -71,7 +81,7 @@ function miniAppRelogin(): Promise<boolean> {
 export async function request<T>(path: string, options: RequestOptions = {}, retried = false): Promise<T> {
   const { method = 'GET', body, auth = true } = options
   if (auth && !retried && !getToken()) await miniAppRelogin()
-  const headers: Record<string, string> = { Accept: 'application/json' }
+  const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': currentLanguage() }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (auth) {
     const token = getToken()

@@ -52,7 +52,7 @@ export default function DeleteAccount() {
             <EmptyState
               art={<ArtIcon><UsersThree size={72} /></ArtIcon>}
               title={tPlural('delete.organizer.heading', organized.length)}
-              text={USE_MOCKS ? t('delete.organizer.text') : 'Организация перейдёт другому участнику. Пустые группы будут удалены.'}
+              text={USE_MOCKS ? t('delete.organizer.text') : t('delete.organizer.textServer')}
             />
           ) : (
             <EmptyState art={<ArtIcon><Trash size={72} /></ArtIcon>} title={t('delete.heading')} text={t('delete.text')} />
@@ -98,7 +98,7 @@ export default function DeleteAccount() {
           }}
         >
           <Input label={t('delete.confirm.field')} placeholder={t('delete.confirm.word')} autoCapitalize="characters" value={word} onChange={(e) => setWord(e.target.value)} />
-          {!USE_MOCKS && <Input label="Пароль для входа по email" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />}
+          {!USE_MOCKS && <Input label={t('delete.password')} type="password" value={password} onChange={(e) => setPassword(e.target.value)} />}
         </Modal>
       )}
     </main>

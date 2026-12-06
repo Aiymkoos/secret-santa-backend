@@ -1,6 +1,9 @@
+import os
+from pathlib import Path
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException
 
 from . import config
@@ -36,3 +39,17 @@ async def translated_error(request: Request, exc: HTTPException):
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+FRONTEND_DIR = Path(os.getenv("FRONTEND_DIR", Path(__file__).resolve().parent.parent / "frontend" / "dist")).resolve()
+
+if (FRONTEND_DIR / "index.html").is_file():
+    @app.get("/{path:path}", include_in_schema=False)
+    def frontend(path: str):
+        """Собранный интерфейс с того же адреса: файлы из dist, остальные пути отдают index.html."""
+        if path.startswith("api/"):
+            raise HTTPException(404)
+        file = (FRONTEND_DIR / path).resolve()
+        if path and file.is_file() and FRONTEND_DIR in file.parents:
+            return FileResponse(file)
+        return FileResponse(FRONTEND_DIR / "index.html", headers={"Cache-Control": "no-cache"})

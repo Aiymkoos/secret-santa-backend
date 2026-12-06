@@ -8,6 +8,7 @@ import { CalendarIcon, CrownIcon, UsersIcon } from '../components/icons'
 import { InviteIllustration } from '../components/illustration/InviteIllustration'
 import { Button } from '../components/ui/Button'
 import { useI18n } from '../i18n'
+import { formatDayMonth } from '../lib/format'
 import InviteInvalid from './InviteInvalid'
 
 export default function Invite() {
@@ -55,7 +56,7 @@ export default function Invite() {
 
   const nextQuery = `?next=${encodeURIComponent(`/invite/${code}`)}`
   const date = preview.gift_date
-    ? new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long' }).format(new Date(preview.gift_date))
+    ? formatDayMonth(preview.gift_date, lang)
     : null
 
   async function join() {

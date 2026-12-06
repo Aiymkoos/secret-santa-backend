@@ -21,7 +21,7 @@ function Form({ me }: { me: UserProfile }) {
   function pick(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     if (file && !USE_MOCKS) {
-      setError('Загрузка фото на сервер пока не поддерживается: фото не будет сохранено.')
+      setError(t('settings.profile.photoError'))
       event.target.value = ''
       return
     }

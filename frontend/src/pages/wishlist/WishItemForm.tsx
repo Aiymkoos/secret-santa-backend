@@ -64,7 +64,7 @@ function Form({ item }: { item?: WishItem }) {
   function pickPhoto(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     if (file && !USE_MOCKS) {
-      setErrors((current) => ({ ...current, photo: 'Загрузка фото пока не поддерживается.' }))
+      setErrors((current) => ({ ...current, photo: t('wishlist.error.photo') }))
       event.target.value = ''
       return
     }

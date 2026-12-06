@@ -63,7 +63,7 @@ function Flow({ group }: { group: Group }) {
       await drawApi.remind(group.id)
       setReminded(true)
     } catch {
-      setError('Напоминание пока не отправлено.')
+      setError(t('draw.remindError'))
     }
   }
 

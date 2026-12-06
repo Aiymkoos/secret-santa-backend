@@ -31,9 +31,9 @@ export default function Ideas() {
                 <>
                   <p className="form-error" role="alert">
                     {error instanceof ApiError && error.status === 503
-                      ? 'ИИ-подсказки сейчас недоступны: на сервере не подключён ключ ИИ-сервиса.'
+                      ? t('ideas.unavailable')
                       : error instanceof ApiError && error.status === 429
-                        ? 'Слишком много запросов подсказок. Попробуйте позже.'
+                        ? t('ideas.tooMany')
                         : t('common.loadError')}
                   </p>
                   <Button variant="secondary" onClick={reload}>
