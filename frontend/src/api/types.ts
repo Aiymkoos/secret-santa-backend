@@ -54,6 +54,7 @@ export type GroupStatus = 'collecting' | 'drawn' | 'gift_day'
 export interface Member {
   id: number
   name: string
+  avatar_url?: string | null
   role: 'organizer' | 'member' | 'unknown'
   wishlist_count: number
   /** ISO-дата вступления */
@@ -78,7 +79,7 @@ export interface Group {
   received_count: number
   my_wishlist_count: number
   /** Есть только после жеребьёвки */
-  recipient?: { id: number; name: string }
+  recipient?: { id: number; name: string; avatar_url?: string | null }
   /** Я отметил подарок купленным */
   my_gift_bought?: boolean
   /** Я подтвердил получение подарка */

@@ -16,6 +16,7 @@ function memberRow(member: Member, ready: boolean, t: ReturnType<typeof useI18n>
       <ListItem
         key={member.id}
         name={member.name}
+        avatar={member.avatar_url}
         title={member.name}
         subtitle={organizer ? t('group.member.organizerShort') : undefined}
         trailing={t('group.member.wishlistShort')}
@@ -26,6 +27,7 @@ function memberRow(member: Member, ready: boolean, t: ReturnType<typeof useI18n>
     <ListItem
       key={member.id}
       name={member.name}
+      avatar={member.avatar_url}
       title={member.name}
       subtitle={organizer ? t('group.member.organizer') : member.wishlist_count > 0 ? t('group.member.wishlistFilled') : t('group.member.wishlistEmpty')}
     />
@@ -115,7 +117,7 @@ function Body({ group }: { group: Group }) {
           {header}
           <div className="block">
             <SectionLabel>{t('group.recipient')}</SectionLabel>
-            {recipient && <ListItem name={recipient.name} title={recipient.name} subtitle={t('group.recipient.hint')} chevron onClick={() => navigate(`${base}/recipient`)} />}
+            {recipient && <ListItem name={recipient.name} avatar={recipient.avatar_url} title={recipient.name} subtitle={t('group.recipient.hint')} chevron onClick={() => navigate(`${base}/recipient`)} />}
           </div>
           <div className="list">
             <ListItem name={t('group.chat')} title={t('group.chat')} subtitle={t('group.chat.sub')} chevron onClick={() => navigate(`${base}/chat`)} />
@@ -150,7 +152,7 @@ function Body({ group }: { group: Group }) {
         </div>
         <div className="block">
           <SectionLabel>{t('group.recipient')}</SectionLabel>
-          {recipient && <ListItem name={recipient.name} title={recipient.name} subtitle={t('group.recipient.bought')} chevron onClick={() => navigate(`${base}/recipient`)} />}
+          {recipient && <ListItem name={recipient.name} avatar={recipient.avatar_url} title={recipient.name} subtitle={t('group.recipient.bought')} chevron onClick={() => navigate(`${base}/recipient`)} />}
         </div>
         {group.is_organizer && <Progress label={t('group.progress.received')} done={group.received_count} total={total} />}
       </div>

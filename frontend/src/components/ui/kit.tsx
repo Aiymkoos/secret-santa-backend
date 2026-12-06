@@ -45,16 +45,18 @@ export function TitleBlock({ title, subtitle }: { title: string; subtitle?: stri
   )
 }
 
-export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
+export function Avatar({ name, size = 40, src }: { name: string; size?: number; src?: string | null }) {
   return (
     <span className="avatar" style={{ width: size, height: size, fontSize: size >= 40 ? 16 : 12 }} aria-hidden="true">
-      {firstLetter(name)}
+      {src ? <img className="avatar__img" src={src} alt="" /> : firstLetter(name)}
     </span>
   )
 }
 
 interface ListItemProps {
   name: string
+  /** Фото вместо буквы */
+  avatar?: string | null
   /** Иконка вместо аватара-буквы */
   icon?: ReactNode
   /** Текстовая кнопка справа («Убрать», «Напомнить») */
@@ -68,11 +70,11 @@ interface ListItemProps {
 }
 
 /** Карточка списка: аватар-буква, название, подпись, справа шеврон или короткий статус */
-export function ListItem({ name, icon, action, title, subtitle, trailing, chevron, onClick }: ListItemProps) {
+export function ListItem({ name, avatar, icon, action, title, subtitle, trailing, chevron, onClick }: ListItemProps) {
   const Tag = onClick ? 'button' : 'div'
   return (
     <Tag className="list-item" {...(onClick ? { type: 'button', onClick } : {})}>
-      {icon ? <span className="list-item__icon">{icon}</span> : <Avatar name={name} />}
+      {icon ? <span className="list-item__icon">{icon}</span> : <Avatar name={name} src={avatar} />}
       <span className="list-item__text">
         <span className="list-item__title">{title}</span>
         {subtitle && <span className="list-item__sub">{subtitle}</span>}

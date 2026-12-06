@@ -495,7 +495,7 @@ export const kk: Partial<Dictionary> = {
   'delete.password': 'Email арқылы кіру құпиясөзі',
   'exclusions.error.reason': 'Себебі әзірге сақталмайды. Өрісті бос қалдырыңыз.',
   'wishlist.error.photo': 'Фото жүктеу әзірге қолдау көрсетілмейді.',
-  'settings.profile.photoError': 'Серверге фото жүктеу әзірге қолдау көрсетілмейді: фото сақталмайды.',
+  'settings.profile.photoError': 'Фотоны жүктеу мүмкін болмады. Басқа сурет таңдаңыз.',
   'notifs.empty': 'Әзірге хабарламалар жоқ.',
   'notif.loadError': 'Хабарлама баптауларын жүктеу мүмкін болмады.',
   'notif.saveError': 'Хабарлама баптауын сақтау мүмкін болмады.',

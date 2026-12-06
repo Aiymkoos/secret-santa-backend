@@ -30,7 +30,7 @@ def get_me(user: CurrentUser):
 @router.patch("/me")
 def update_me(data: ProfileIn, db: DB, user: CurrentUser):
     user.name = data.name.strip()
-    user.avatar_url = str(data.avatar_url) if data.avatar_url else None
+    user.avatar_url = data.avatar_url
     if data.language:
         user.language = data.language
     db.commit()

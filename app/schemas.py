@@ -1,7 +1,8 @@
+import re
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, EmailStr, Field, HttpUrl, model_validator
+from pydantic import BaseModel, EmailStr, Field, HttpUrl, field_validator, model_validator
 
 Language = Literal["kk", "ru", "en"]
 
@@ -33,10 +34,25 @@ class TelegramMiniAppIn(BaseModel):
     init_data: str = Field(min_length=1, max_length=8192)
 
 
+AVATAR_DATA = re.compile(r"^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$")
+
+
 class ProfileIn(BaseModel):
     name: str = Field(min_length=1, max_length=100)
-    avatar_url: HttpUrl | None = None
+    avatar_url: str | None = Field(default=None, max_length=300_000)
     language: Language | None = None
+
+    @field_validator("avatar_url")
+    @classmethod
+    def check_avatar(cls, value):
+        """Ссылка https или сжатое фото, загруженное из приложения."""
+        if not value:
+            return None
+        if AVATAR_DATA.match(value):
+            return value
+        if len(value) <= 2048 and value.startswith("https://"):
+            return str(HttpUrl(value))
+        raise ValueError("avatar_invalid")
 
 
 class DeleteAccountIn(BaseModel):

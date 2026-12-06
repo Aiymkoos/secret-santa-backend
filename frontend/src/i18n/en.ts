@@ -495,7 +495,7 @@ export const en: Partial<Dictionary> = {
   'delete.password': 'Password for email login',
   'exclusions.error.reason': 'The reason isn’t saved yet. Leave the field empty.',
   'wishlist.error.photo': 'Photo upload is not supported yet.',
-  'settings.profile.photoError': 'Photo upload to the server is not supported yet: the photo won’t be saved.',
+  'settings.profile.photoError': 'Could not load the photo. Choose another image.',
   'notifs.empty': 'No notifications yet.',
   'notif.loadError': 'Could not load notification settings.',
   'notif.saveError': 'Could not save the notification setting.',

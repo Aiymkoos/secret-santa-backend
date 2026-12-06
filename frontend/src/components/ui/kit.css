@@ -76,6 +76,7 @@
 }
 
 .avatar {
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -982,4 +983,10 @@ button.list-item:active {
   max-width: 100%;
   height: auto;
   flex: none;
+}
+
+.avatar__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }

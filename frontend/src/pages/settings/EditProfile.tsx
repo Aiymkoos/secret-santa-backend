@@ -1,6 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { USE_MOCKS } from '../../api/config'
 import { usersApi } from '../../api/users'
 import type { UserProfile } from '../../api/types'
 import { generalErrorKey } from '../../auth/errors'
@@ -9,23 +8,26 @@ import { Input } from '../../components/ui/Input'
 import { Avatar, Loader, ScreenHeader, TopBar } from '../../components/ui/kit'
 import { useAsync } from '../../hooks/useAsync'
 import { useI18n } from '../../i18n'
+import { photoToDataUrl } from '../../lib/image'
 
 function Form({ me }: { me: UserProfile }) {
   const { t } = useI18n()
   const navigate = useNavigate()
   const [name, setName] = useState(me.name)
-  const [photo, setPhoto] = useState<string | null>(null)
+  const [photo, setPhoto] = useState<string | null>(me.avatar_url ?? null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
-  function pick(event: ChangeEvent<HTMLInputElement>) {
+  async function pick(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
-    if (file && !USE_MOCKS) {
+    event.target.value = ''
+    if (!file) return
+    try {
+      setPhoto(await photoToDataUrl(file))
+      setError('')
+    } catch {
       setError(t('settings.profile.photoError'))
-      event.target.value = ''
-      return
     }
-    if (file) setPhoto(URL.createObjectURL(file))
   }
 
   async function submit(event: FormEvent) {
@@ -33,7 +35,7 @@ function Form({ me }: { me: UserProfile }) {
     if (!name.trim()) return setError(t('settings.profile.nameError'))
     setLoading(true)
     try {
-      await usersApi.updateMe({ name: name.trim() })
+      await usersApi.updateMe({ name: name.trim(), avatar_url: photo })
       navigate('/settings', { replace: true })
     } catch (e) {
       setError(t(generalErrorKey(e)))

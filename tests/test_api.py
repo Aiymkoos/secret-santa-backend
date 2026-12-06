@@ -399,3 +399,14 @@ def test_member_sizes_and_interests_visible_only_to_santa(client):
     santa = next(h for h in people if client.get(url + "/my-target", headers=h).json()["recipient"]["name"] == "sz2")
     target = client.get(url + "/my-target", headers=santa).json()
     assert target["sizes"] == "M, обувь 38" and target["interests"] == "йога"
+
+
+def test_profile_photo_upload(client):
+    headers = signup(client, "photo")
+    photo = "data:image/jpeg;base64," + "A" * 20000
+    r = client.patch("/api/users/me", headers=headers, json={"name": "photo", "avatar_url": photo})
+    assert r.status_code == 200 and r.json()["avatar_url"] == photo
+    assert client.patch("/api/users/me", headers=headers, json={"name": "photo", "avatar_url": "https://t.me/i/a.jpg"}).status_code == 200
+    for bad in ["javascript:alert(1)", "http://x.kz/a.png", "data:text/html;base64,AAAA"]:
+        assert client.patch("/api/users/me", headers=headers, json={"name": "photo", "avatar_url": bad}).status_code == 422
+    assert client.patch("/api/users/me", headers=headers, json={"name": "photo", "avatar_url": None}).json()["avatar_url"] is None

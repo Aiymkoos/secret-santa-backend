@@ -57,7 +57,7 @@ function Card({ group, confirm }: { group: Group; confirm: boolean }) {
             <h1 className="screen-header__title">{t('recipient.title')}</h1>
           </div>
           <div className="recipient">
-            <Avatar name={recipient.name} size={72} />
+            <Avatar name={recipient.name} size={72} src={recipient.avatar_url} />
             <p className="recipient__name">{recipient.name}</p>
             <p className="recipient__sub">{t('recipient.santa')}</p>
           </div>

@@ -26,7 +26,7 @@ export default function Settings() {
           <TopBar fallback="/groups" />
           <ScreenHeader title={t('settings.title')} />
           <div className="hero">
-            <Avatar name={name || '?'} size={80} />
+            <Avatar name={name || '?'} size={80} src={data?.avatar_url} />
             <div className="hero__text">
               <p className="hero__name">{name}</p>
               {data?.email && <p className="hero__email">{data.email}</p>}

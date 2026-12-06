@@ -8,10 +8,10 @@ type ServerGroup = {
   id: number; title: string; budget: number; currency: string; draw_date: string; gift_date: string
   description: string
   status: 'open' | 'drawn' | 'revealed'; role: 'organizer' | 'member'; owner_id?: number; invite_code: string
-  members?: { id: number; name: string; has_wishlist: boolean }[]
+  members?: { id: number; name: string; avatar_url?: string | null; has_wishlist: boolean }[]
 }
 type ServerWish = { id: number; is_anti_wish: boolean }
-type Target = { recipient: { id: number; name: string }; bought: boolean }
+type Target = { recipient: { id: number; name: string; avatar_url?: string | null }; bought: boolean }
 type Status = { bought: boolean; received: boolean }
 
 async function adapt(raw: ServerGroup): Promise<Group> {
@@ -30,7 +30,7 @@ async function adapt(raw: ServerGroup): Promise<Group> {
     is_organizer: raw.role === 'organizer', status: raw.status === 'open' ? 'collecting' : raw.status === 'drawn' ? 'drawn' : 'gift_day',
     draw_date: raw.draw_date, gift_date: raw.gift_date, budget: raw.budget, currency: raw.currency,
     description: raw.description ?? '', invite_code: raw.invite_code,
-    members: (raw.members ?? []).map((m) => ({ id: m.id, name: m.name, role: raw.role === 'organizer' ? (m.id === me.id ? 'organizer' : 'member') : m.id === raw.owner_id ? 'organizer' : m.id === me.id ? 'member' : 'unknown', wishlist_count: m.has_wishlist ? 1 : 0, joined_at: '' })),
+    members: (raw.members ?? []).map((m) => ({ id: m.id, name: m.name, avatar_url: m.avatar_url, role: raw.role === 'organizer' ? (m.id === me.id ? 'organizer' : 'member') : m.id === raw.owner_id ? 'organizer' : m.id === me.id ? 'member' : 'unknown', wishlist_count: m.has_wishlist ? 1 : 0, joined_at: '' })),
     purchased_count: progress?.bought ?? 0, received_count: progress?.received ?? 0,
     my_wishlist_count: wishes.filter((w) => !w.is_anti_wish).length,
     recipient: target?.recipient, my_gift_bought: status?.bought, my_gift_received: status?.received,

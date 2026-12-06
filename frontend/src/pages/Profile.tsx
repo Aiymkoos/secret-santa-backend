@@ -8,6 +8,7 @@ import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { useNextPath } from '../hooks/useNextPath'
+import { photoToDataUrl } from '../lib/image'
 import { useI18n, type Language } from '../i18n'
 
 export default function Profile() {
@@ -36,15 +37,15 @@ export default function Profile() {
     }
   }, [])
 
-  useEffect(() => {
-    return () => {
-      if (avatar?.startsWith('blob:')) URL.revokeObjectURL(avatar)
-    }
-  }, [avatar])
-
-  function handleFile(event: ChangeEvent<HTMLInputElement>) {
+  async function handleFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
-    if (file) setAvatar(URL.createObjectURL(file))
+    event.target.value = ''
+    if (!file) return
+    try {
+      setAvatar(await photoToDataUrl(file))
+    } catch {
+      setFormError(t('settings.profile.photoError'))
+    }
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -57,8 +58,7 @@ export default function Profile() {
     setFormError('')
     setLoading(true)
     try {
-      // Загрузка файла аватара на сервер не описана в памятке: отправляем только URL, если он есть.
-      await usersApi.updateMe({ name: name.trim(), language: lang })
+      await usersApi.updateMe({ name: name.trim(), language: lang, avatar_url: avatar })
       navigate(next, { replace: true })
     } catch (error) {
       setFormError(t(generalErrorKey(error)))
