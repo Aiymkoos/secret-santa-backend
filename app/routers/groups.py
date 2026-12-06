@@ -1,15 +1,15 @@
 import secrets
 
 from fastapi import APIRouter, HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 
-from .. import ai
+from .. import ai, config
 from ..auth import CurrentUser, rate_limit
-from ..logic import auto_draw, get_group_for_member, require_owner, run_draw, today
+from ..logic import auto_draw, get_group_for_member, notify, require_owner, run_draw, today
 from ..marketplaces import search_links
-from ..models import Assignment, Exclusion, Group, Member, User, Wish
-from ..schemas import ExclusionIn, GroupIn, JoinIn, MemberProfileIn, StatusIn
+from ..models import Assignment, DeliveryAddress, Exclusion, Group, Member, User, Wish
+from ..schemas import DeliveryIn, ExclusionIn, GroupIn, JoinIn, MemberProfileIn, RemindIn, StatusIn
 from .deps import DB
 from .users import public_user
 from .wishlist import wish_json
@@ -21,6 +21,7 @@ def group_json(g: Group, user: User) -> dict:
     return {
         "id": g.id,
         "title": g.title,
+        "description": g.description,
         "budget": g.budget,
         "currency": g.currency,
         "draw_date": g.draw_date,
@@ -35,6 +36,7 @@ def group_json(g: Group, user: User) -> dict:
 def create_group(data: GroupIn, db: DB, user: CurrentUser):
     group = Group(
         title=data.title.strip(),
+        description=data.description.strip(),
         budget=data.budget,
         currency=data.currency,
         draw_date=data.draw_date,
@@ -99,6 +101,110 @@ def group_details(group_id: int, db: DB, user: CurrentUser):
         **group_json(group, user),
         "members": [{**public_user(m), "has_wishlist": m.id in with_wishlist} for m in members],
     }
+
+
+@router.patch("/{group_id}")
+def update_group(group_id: int, data: GroupIn, db: DB, user: CurrentUser):
+    group = get_group_for_member(db, group_id, user, lock=True)
+    require_owner(group, user)
+    if group.status != "open":
+        raise HTTPException(409, "draw_already_done")
+    group.title = data.title.strip()
+    if "description" in data.model_fields_set:
+        group.description = data.description.strip()
+    group.budget, group.currency = data.budget, data.currency
+    group.draw_date, group.gift_date = data.draw_date, data.gift_date
+    db.commit()
+    return group_json(group, user)
+
+
+@router.delete("/{group_id}", status_code=204)
+def delete_group(group_id: int, db: DB, user: CurrentUser):
+    group = get_group_for_member(db, group_id, user, lock=True)
+    require_owner(group, user)
+    db.delete(group)
+    db.commit()
+
+
+def remove_open_member(db, group, member_id):
+    if group.status != "open":
+        raise HTTPException(409, "draw_already_done")
+    if member_id == group.owner_id:
+        raise HTTPException(409, "owner_cannot_leave")
+    member = db.scalar(select(Member).where(Member.group_id == group.id, Member.user_id == member_id))
+    if not member:
+        raise HTTPException(404, "member_not_found")
+    db.execute(delete(Wish).where(Wish.group_id == group.id, Wish.user_id == member_id))
+    db.execute(delete(DeliveryAddress).where(DeliveryAddress.group_id == group.id, DeliveryAddress.user_id == member_id))
+    db.execute(delete(Exclusion).where(Exclusion.group_id == group.id, or_(Exclusion.giver_id == member_id, Exclusion.receiver_id == member_id)))
+    db.delete(member)
+    db.commit()
+
+
+@router.post("/{group_id}/leave", status_code=204)
+def leave_group(group_id: int, db: DB, user: CurrentUser):
+    group = get_group_for_member(db, group_id, user, lock=True)
+    remove_open_member(db, group, user.id)
+
+
+@router.delete("/{group_id}/members/{member_id}", status_code=204)
+def remove_member(group_id: int, member_id: int, db: DB, user: CurrentUser):
+    group = get_group_for_member(db, group_id, user, lock=True)
+    require_owner(group, user)
+    remove_open_member(db, group, member_id)
+
+
+@router.get("/{group_id}/delivery")
+def my_delivery(group_id: int, db: DB, user: CurrentUser):
+    get_group_for_member(db, group_id, user)
+    address = db.scalar(select(DeliveryAddress).where(DeliveryAddress.group_id == group_id, DeliveryAddress.user_id == user.id))
+    return {"city": address.city, "point": address.point, "phone": address.phone, "comment": address.comment} if address else None
+
+
+@router.put("/{group_id}/delivery")
+def save_delivery(group_id: int, data: DeliveryIn, db: DB, user: CurrentUser):
+    get_group_for_member(db, group_id, user, lock=True)
+    address = db.scalar(select(DeliveryAddress).where(DeliveryAddress.group_id == group_id, DeliveryAddress.user_id == user.id))
+    if not address:
+        address = DeliveryAddress(group_id=group_id, user_id=user.id)
+        db.add(address)
+    address.city, address.point, address.phone, address.comment = (v.strip() for v in (data.city, data.point, data.phone, data.comment))
+    if not address.city:
+        raise HTTPException(422, "city_required")
+    db.commit()
+    return {"city": address.city, "point": address.point, "phone": address.phone, "comment": address.comment}
+
+
+@router.get("/{group_id}/delivery/recipient")
+def recipient_delivery(group_id: int, db: DB, user: CurrentUser):
+    get_group_for_member(db, group_id, user)
+    assignment = db.scalar(select(Assignment).where(Assignment.group_id == group_id, Assignment.giver_id == user.id))
+    if not assignment:
+        raise HTTPException(404, "draw_not_done")
+    address = db.scalar(select(DeliveryAddress).where(DeliveryAddress.group_id == group_id, DeliveryAddress.user_id == assignment.receiver_id))
+    # Адрес и телефон не раскрываются дарителю; интеграции со службой доставки здесь нет.
+    return {"city": address.city} if address else None
+
+
+@router.post("/{group_id}/remind")
+def remind_members(group_id: int, data: RemindIn, db: DB, user: CurrentUser):
+    group = get_group_for_member(db, group_id, user, lock=True)
+    require_owner(group, user)
+    if group.status != "open":
+        raise HTTPException(409, "draw_already_done")
+    rate_limit(f"remind:{user.id}:{group_id}", limit=5, period=900)
+    members = list(db.scalars(select(User).join(Member, Member.user_id == User.id).where(Member.group_id == group_id, User.is_deleted.is_(False), User.id != user.id)))
+    if data.member_id is not None:
+        members = [member for member in members if member.id == data.member_id]
+        if not members:
+            raise HTTPException(404, "member_not_found")
+    targets = [member for member in members if (member.telegram_id and config.TELEGRAM_BOT_TOKEN) or (member.email and config.SMTP_HOST)]
+    if not targets:
+        raise HTTPException(409, "no_notification_channel")
+    for member in targets:
+        notify(db, member.id, "reminder")
+    db.commit()
+    return {"queued": len(targets)}
 
 
 @router.put("/{group_id}/me")

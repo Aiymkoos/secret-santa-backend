@@ -28,12 +28,14 @@ class User(Base):
     password_hash: Mapped[str | None] = mapped_column(String(255))
     is_deleted: Mapped[bool] = mapped_column(Boolean, default=False)
     language: Mapped[str] = mapped_column(String(2), default="ru")  # kk / ru / en
+    notification_preferences: Mapped[dict] = mapped_column(JSON, default=dict, server_default="{}")
 
 
 class Group(Base):
     __tablename__ = "groups"
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(150))
+    description: Mapped[str] = mapped_column(Text, default="", server_default="")
     budget: Mapped[int] = mapped_column(Integer)
     currency: Mapped[str] = mapped_column(String(3), default="KZT")
     draw_date: Mapped[date] = mapped_column(Date)
@@ -51,6 +53,25 @@ class Member(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     sizes: Mapped[str | None] = mapped_column(String(300))  # одежда, обувь, кольца и т.п.
     interests: Mapped[str | None] = mapped_column(String(500))  # хобби, что любит — для подсказок ИИ
+
+
+class DeliveryAddress(Base):
+    __tablename__ = "delivery_addresses"
+    __table_args__ = (UniqueConstraint("group_id", "user_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    group_id: Mapped[int] = mapped_column(ForeignKey("groups.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    city: Mapped[str] = mapped_column(String(150))
+    point: Mapped[str] = mapped_column(String(500), default="")
+    phone: Mapped[str] = mapped_column(String(50), default="")
+    comment: Mapped[str] = mapped_column(String(1000), default="")
+
+
+class TelegramLinkCode(Base):
+    __tablename__ = "telegram_link_codes"
+    digest: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    expires_at: Mapped[float] = mapped_column(Float, index=True)
 
 
 class Wish(Base):

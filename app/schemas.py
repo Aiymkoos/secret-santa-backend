@@ -45,6 +45,7 @@ class DeleteAccountIn(BaseModel):
 
 class GroupIn(BaseModel):
     title: str = Field(min_length=1, max_length=150)
+    description: str = Field(default="", max_length=1000)
     budget: int = Field(ge=0, le=100_000_000)
     currency: str = Field(default="KZT", pattern=r"^[A-Z]{3}$")
     draw_date: date
@@ -64,6 +65,24 @@ class JoinIn(BaseModel):
 class MemberProfileIn(BaseModel):
     sizes: str | None = Field(default=None, max_length=300)
     interests: str | None = Field(default=None, max_length=500)
+
+
+class DeliveryIn(BaseModel):
+    city: str = Field(min_length=1, max_length=150)
+    point: str = Field(default="", max_length=500)
+    phone: str = Field(default="", max_length=50)
+    comment: str = Field(default="", max_length=1000)
+
+
+class NotificationPreferencesIn(BaseModel):
+    draw: bool = True
+    chat: bool = True
+    status: bool = True
+    reminder: bool = True
+
+
+class RemindIn(BaseModel):
+    member_id: int | None = None
 
 
 class WishIn(BaseModel):

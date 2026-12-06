@@ -1,10 +1,14 @@
 from fastapi import APIRouter, HTTPException
+from datetime import datetime, timezone
+
 from sqlalchemy import delete, or_, select, update
 from sqlalchemy.exc import IntegrityError
 
 from ..auth import CurrentUser, check_password, check_telegram_login, check_telegram_miniapp
-from ..models import Assignment, Exclusion, GiftPool, Group, Member, Message, Notification, PoolContribution, User, Wish
-from ..schemas import DeleteAccountIn, ProfileIn, TelegramIn, TelegramMiniAppIn
+from ..i18n import t
+from ..models import Assignment, DeliveryAddress, Exclusion, GiftPool, Group, Member, Message, Notification, PoolContribution, TelegramLinkCode, User, Wish
+from ..schemas import DeleteAccountIn, NotificationPreferencesIn, ProfileIn, TelegramIn, TelegramMiniAppIn
+from ..telegram_link import issue_code
 from .deps import DB
 
 router = APIRouter(prefix="/api/users", tags=["users"])
@@ -31,6 +35,29 @@ def update_me(data: ProfileIn, db: DB, user: CurrentUser):
         user.language = data.language
     db.commit()
     return my_profile(user)
+
+
+@router.get("/me/notification-settings")
+def get_notification_settings(user: CurrentUser):
+    return {**NotificationPreferencesIn().model_dump(), **(user.notification_preferences or {})}
+
+
+@router.put("/me/notification-settings")
+def save_notification_settings(data: NotificationPreferencesIn, db: DB, user: CurrentUser):
+    user.notification_preferences = data.model_dump()
+    db.commit()
+    return user.notification_preferences
+
+
+@router.get("/me/notifications")
+def my_notifications(db: DB, user: CurrentUser):
+    rows = db.scalars(select(Notification).where(Notification.user_id == user.id, Notification.send_after <= datetime.now(timezone.utc)).order_by(Notification.id.desc()).limit(100))
+    return [{"id": n.id, "kind": n.kind, "text": t(f"notify_{n.kind}", user.language), "when": n.send_after, "sent": n.sent_at is not None} for n in rows]
+
+
+@router.post("/me/telegram-link-code")
+def telegram_link_code(db: DB, user: CurrentUser):
+    return {"code": issue_code(db, user), "expires_in": 600}
 
 
 @router.post("/me/telegram")
@@ -103,6 +130,8 @@ def delete_me(data: DeleteAccountIn, db: DB, user: CurrentUser):
 
     db.flush()
     db.execute(delete(Wish).where(Wish.user_id == user.id))
+    db.execute(delete(DeliveryAddress).where(DeliveryAddress.user_id == user.id))
+    db.execute(delete(TelegramLinkCode).where(TelegramLinkCode.user_id == user.id))
     db.execute(delete(Notification).where(Notification.user_id == user.id))
     user.name = "Удалённый участник"
     user.email = user.telegram_id = user.avatar_url = user.password_hash = None

@@ -8,8 +8,11 @@ from urllib.parse import urlsplit
 from sqlalchemy import select
 
 from . import config
+from .auth import rate_limit
 from .db import SessionLocal
+from .logic import notify
 from .models import Assignment, Group, Member, User, Wish
+from .telegram_link import redeem_code
 
 log = logging.getLogger("telegram_bot")
 
@@ -81,7 +84,18 @@ def account_message(telegram_id, command, args):
         return "\n".join(lines)[:4000]
 
 
-def handle_update(update, send=telegram_request):
+def queue_test_notification(telegram_id):
+    rate_limit(f"test-notification:{telegram_id}", limit=3, period=600)
+    with SessionLocal() as db:
+        user = db.scalar(select(User).where(User.telegram_id == telegram_id, User.is_deleted.is_(False)))
+        if not user:
+            return False
+        notify(db, user.id, "test")
+        db.commit()
+        return True
+
+
+def handle_update(update, send=telegram_request, queue_test=queue_test_notification):
     message = update.get("message") or {}
     chat = message.get("chat") or {}
     text = message.get("text")
@@ -89,7 +103,31 @@ def handle_update(update, send=telegram_request):
         return
     parts = text.split()
     command = parts[0].split("@", 1)[0] if parts else ""
-    if command not in ("/start", "/help", "/groups", "/recipient"):
+    if command not in ("/start", "/help", "/groups", "/recipient", "/test_notification", "/link"):
+        return
+    if command == "/link":
+        sender = message.get("from") or {}
+        if type(sender.get("id")) is not int or sender["id"] != chat["id"]:
+            return
+        try:
+            linked = len(parts) == 2 and redeem_code(parts[1], sender["id"])
+        except Exception as exc:
+            log.warning("Telegram linking failed: %s", type(exc).__name__)
+            linked = False
+        text = "Аккаунт подключён. Теперь вы можете получать уведомления и использовать /groups." if linked else "Не удалось подключить аккаунт. Получите новый код в приложении и попробуйте ещё раз."
+        send("sendMessage", {"chat_id": chat["id"], "text": text})
+        return
+    if command == "/test_notification":
+        sender = message.get("from") or {}
+        if type(sender.get("id")) is not int or sender["id"] != chat["id"]:
+            return
+        try:
+            queued = queue_test(chat["id"])
+            text = "Тестовое уведомление в очереди. Оно придёт отдельным сообщением." if queued else "Сначала подключите Telegram в настройках приложения."
+            send("sendMessage", {"chat_id": chat["id"], "text": text})
+        except Exception as exc:
+            log.warning("Notification test failed: %s", type(exc).__name__)
+            send("sendMessage", {"chat_id": chat["id"], "text": "Не удалось отправить тестовое уведомление."})
         return
     if command in ("/groups", "/recipient"):
         sender = message.get("from") or {}

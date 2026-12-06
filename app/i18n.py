@@ -7,6 +7,7 @@ LANGUAGES = ("kk", "ru", "en")
 DEFAULT_LANGUAGE = "ru"
 
 TEXTS = {
+    "notify_test": {"ru": "🎄 Проверка уведомлений: сообщение доставлено.", "kk": "🎄 Хабарландыру тексерісі: хабарлама жеткізілді.", "en": "🎄 Notification test: your message was delivered."},
     "pool_not_found": {"kk": "Жинақ табылмады", "ru": "Складчина не найдена", "en": "Gift pool not found"},
     "pool_draw_required": {"kk": "Алдымен жеребе тартылуы керек", "ru": "Складчина доступна после жеребьёвки и до раскрытия", "en": "A gift pool can be created after the draw and before the reveal"},
     "pool_invalid_helpers": {"kk": "Топтан сыйлық алушы емес қатысушыларды таңдаңыз", "ru": "Выберите участников группы, кроме себя и получателя подарка", "en": "Choose group members other than yourself and the gift recipient"},
