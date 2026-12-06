@@ -264,7 +264,7 @@ def test_wrong_password_and_rate_limit(client):
 def test_delete_account(client):
     people = [signup(client, n) for n in ["owner", "m1", "m2"]]
     owner_id = me(client, people[0])["id"]
-    _, url = new_group(client, people, draw_in=0, gift_in=0)
+    group, url = new_group(client, people)
     client.post(url + "/wishlist", headers=people[0], json={"title": "секрет"})
     client.post(url + "/draw", headers=people[0])
     client.post(url + "/chat/target", headers=people[0], json={"text": "личное сообщение"})
@@ -275,6 +275,9 @@ def test_delete_account(client):
 
     # организатор передан, пары остались целыми
     assert client.get(url, headers=people[1]).json()["role"] == "organizer"
+    with SessionLocal() as db:
+        db.get(Group, group["id"]).gift_date = today()
+        db.commit()
     assert client.post(url + "/reveal", headers=people[1]).status_code == 200
     with SessionLocal() as db:
         user = db.get(User, owner_id)
@@ -367,3 +370,20 @@ def test_gift_prompt_contains_everything():
     prompt = build_prompt(["Книга"], ["Носки"], "театр", "M", 5000, "KZT")
     for part in ["5000 KZT", "Книга", "Носки", "театр", "M"]:
         assert part in prompt
+
+
+def test_draw_date_must_be_in_future(client):
+    organizer = signup(client, "early")
+    r = client.post("/api/groups", headers=organizer, json={
+        "title": "Офис", "budget": 5000, "draw_date": str(today()), "gift_date": str(today() + timedelta(days=3)),
+    })
+    assert r.status_code == 422 and r.json()["code"] == "draw_date_too_early"
+
+
+def test_members_see_exclusions(client):
+    people = [signup(client, n) for n in ["ex1", "ex2", "ex3"]]
+    ids = [me(client, h)["id"] for h in people]
+    _, url = new_group(client, people)
+    client.post(url + "/exclusions", headers=people[0], json={"giver_id": ids[1], "receiver_id": ids[2], "mutual": True})
+    visible = client.get(url + "/exclusions", headers=people[1]).json()
+    assert {(e["giver_id"], e["receiver_id"]) for e in visible} == {(ids[1], ids[2]), (ids[2], ids[1])}
