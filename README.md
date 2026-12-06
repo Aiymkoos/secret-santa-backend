@@ -1,8 +1,32 @@
-# 🎅 Тайный Санта — бэкенд
+# 🎅 Тайный Санта
+
+Веб-приложение и Telegram Mini App для анонимного обмена подарками. В корне — API, в папке `frontend/` — интерфейс.
+
+## Демо локально
+
+```bash
+# 1. API
+pip install -r requirements-dev.txt
+cp .env.example .env              # впишите JWT_SECRET (от 32 символов)
+alembic upgrade head
+python -m app.seed                # необязательно: демо-группа из пяти человек
+uvicorn app.main:app --port 8000
+
+# 2. Интерфейс, в другом терминале
+cd frontend
+npm ci
+echo "VITE_API_URL=http://127.0.0.1:8000" > .env.local
+echo "VITE_USE_MOCKS=false" >> .env.local
+npm run dev                       # http://localhost:5173
+```
+
+## API
 
 API для анонимного обмена подарками: группы, вишлисты, жеребьёвка с исключениями, анонимный чат, статусы подарков, уведомления в Telegram и на почту, подсказки подарков от ИИ и три языка: қазақша, русский, English.
 
-**Стек:** Python 3.11+, FastAPI, SQLAlchemy, PostgreSQL (локально можно SQLite), Alembic.
+**Стек API:** Python 3.11+, FastAPI, SQLAlchemy, PostgreSQL (локально можно SQLite), Alembic.
+
+**Стек интерфейса:** React 19, TypeScript, Vite, React Router, Phosphor Icons.
 
 ## Как запустить
 

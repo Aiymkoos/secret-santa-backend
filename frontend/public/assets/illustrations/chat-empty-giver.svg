@@ -1,0 +1,12 @@
+<svg width="120" height="120" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M22 24H98C103.333 24 106 26.6667 106 32V70C106 75.3333 103.333 78 98 78H58L40 96L42 78H22C16.6667 78 14 75.3333 14 70V32C14 26.6667 16.6667 24 22 24Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#E2CCA3" />
+<circle cx="40" cy="51" r="2" fill="#E2CCA3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#E2CCA3"/>
+<circle cx="60" cy="51" r="2" fill="#E2CCA3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#E2CCA3"/>
+<circle cx="80" cy="51" r="2" fill="#E2CCA3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#E2CCA3"/>
+<path d="M24 23.9999C24 11.9999 36 3.99985 48 9.99985L54 23.9999H24Z" fill="#6F1611" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#E2CCA3"/>
+<path d="M20 24H58" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#E2CCA3" />
+<circle cx="49" cy="7" r="4" fill="#E2CCA3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#E2CCA3"/>
+<path d="M108 10L109.32 14.68L114 16L109.32 17.32L108 22L106.68 17.32L102 16L106.68 14.68Z" fill="#F3ECE0"/>
+<path d="M14 98L14.88 101.12L18 102L14.88 102.88L14 106L13.12 102.88L10 102L13.12 101.12Z" fill="#F3ECE0"/>
+<path d="M100 92L101.32 96.68L106 98L101.32 99.32L100 104L98.68 99.32L94 98L98.68 96.68Z" fill="#F3ECE0"/>
+</svg>
