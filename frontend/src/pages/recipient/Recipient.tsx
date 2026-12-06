@@ -75,6 +75,12 @@ function Card({ group, confirm }: { group: Group; confirm: boolean }) {
             <Button variant="secondary" size="m" onClick={() => navigate(`${base}/chat`)}>
               {t('recipient.chat')}
             </Button>
+            <Button variant="secondary" size="m" onClick={() => navigate(`${base}/ideas`)}>
+              {t('ideas.title')}
+            </Button>
+            <Button variant="secondary" size="m" onClick={() => navigate(`${base}/delivery/send`)}>
+              {t('delivery.send.title')}
+            </Button>
           </div>
         </div>
         <div className="stack__actions">

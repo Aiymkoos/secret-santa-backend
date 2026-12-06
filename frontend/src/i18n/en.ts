@@ -405,7 +405,7 @@ export const en: Partial<Dictionary> = {
   'link.searching': 'Looking for the product…',
   'link.found': 'The name, photo and price were pulled from the website. Check them and save.',
   'delivery.title': 'Delivery address',
-  'delivery.note': 'The address will be saved and hidden from your Santa. A delivery service is not connected yet.',
+  'delivery.note': 'The address will be saved and hidden from your Santa.',
   'delivery.city': 'City',
   'delivery.point': 'Pickup point or address',
   'delivery.point.placeholder': 'Choose a pickup point',
@@ -520,4 +520,7 @@ export const en: Partial<Dictionary> = {
   'about.interests.placeholder': 'Mountains, coffee, board games',
   'about.empty': 'Add your sizes and hobbies',
   'about.error.long': 'No more than {max} characters',
+  'delivery.send.noAddress': 'The recipient hasn’t added an address yet. Ask in the anonymous chat',
+  'delivery.send.sentText': 'Done: the recipient learned in the anonymous chat that the gift is on its way. They don’t know who you are.',
+  'delivery.entry': 'If your gift will be sent by post',
 }

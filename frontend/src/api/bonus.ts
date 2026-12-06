@@ -29,6 +29,10 @@ export const bonusApi = {
     if (USE_MOCKS) return mockBonus.getDelivery(groupId)
     return request<Pick<DeliveryAddress, 'city'> | null>(`/groups/${groupId}/delivery/recipient`)
   },
+  async sendGift(groupId: number, track: string): Promise<void> {
+    if (USE_MOCKS) return
+    await request(`/groups/${groupId}/delivery/send`, { method: 'POST', body: { track } })
+  },
   saveDelivery(groupId: number, address: DeliveryAddress): Promise<void> {
     if (USE_MOCKS) return mockBonus.saveDelivery(groupId, address)
     return request<void>(`/groups/${groupId}/delivery`, { method: 'PUT', body: address })

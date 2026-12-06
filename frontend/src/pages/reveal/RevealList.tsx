@@ -31,7 +31,7 @@ export default function RevealList() {
             </div>
           )}
           {data && (
-            <div className="list">
+            <div className="list reveal-list">
               {data.map((pair) => (
                 <ListItem key={pair.id} name={pair.giver} title={`${pair.giver} → ${pair.recipient}`} subtitle={pair.gift ?? undefined} chevron onClick={() => navigate(`${base}/reveal/pair/${pair.id}`)} />
               ))}

@@ -8,7 +8,7 @@ from starlette.exceptions import HTTPException
 
 from . import config
 from .i18n import TEXTS, pick_language, t
-from .routers import auth, chat, groups, pools, users, wishlist
+from .routers import auth, chat, groups, pools, preview, users, wishlist
 
 if len(config.JWT_SECRET) < 32:
     raise RuntimeError("Задайте JWT_SECRET длиной от 32 символов")
@@ -21,7 +21,7 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "Accept-Language"],
 )
 
-for module in (auth, users, groups, wishlist, chat, pools):
+for module in (auth, users, groups, wishlist, chat, pools, preview):
     app.include_router(module.router)
 
 

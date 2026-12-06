@@ -8,8 +8,8 @@ from .. import ai, config
 from ..auth import CurrentUser, rate_limit
 from ..logic import auto_draw, get_group_for_member, notify, require_owner, run_draw, today
 from ..marketplaces import search_links
-from ..models import Assignment, DeliveryAddress, Exclusion, Group, Member, User, Wish
-from ..schemas import DeliveryIn, ExclusionIn, GroupIn, JoinIn, MemberProfileIn, RemindIn, StatusIn
+from ..models import Assignment, DeliveryAddress, Exclusion, Group, Member, Message, User, Wish
+from ..schemas import DeliveryIn, ExclusionIn, GroupIn, JoinIn, MemberProfileIn, RemindIn, SendGiftIn, StatusIn
 from .deps import DB
 from .users import public_user
 from .wishlist import wish_json
@@ -189,6 +189,24 @@ def recipient_delivery(group_id: int, db: DB, user: CurrentUser):
     address = db.scalar(select(DeliveryAddress).where(DeliveryAddress.group_id == group_id, DeliveryAddress.user_id == assignment.receiver_id))
     # Адрес и телефон не раскрываются дарителю; интеграции со службой доставки здесь нет.
     return {"city": address.city} if address else None
+
+
+@router.post("/{group_id}/delivery/send")
+def send_gift(group_id: int, data: SendGiftIn, db: DB, user: CurrentUser):
+    """Даритель отмечает отправку: получатель узнаёт об этом в анонимном чате, адрес дарителю не раскрывается."""
+    get_group_for_member(db, group_id, user)
+    pair = db.scalar(select(Assignment).where(Assignment.group_id == group_id, Assignment.giver_id == user.id))
+    if not pair:
+        raise HTTPException(404, "draw_not_done")
+    if not db.scalar(select(DeliveryAddress.id).where(DeliveryAddress.group_id == group_id, DeliveryAddress.user_id == pair.receiver_id)):
+        raise HTTPException(409, "delivery_no_address")
+    track = data.track.strip()
+    text = "📦 Санта отправил подарок" + (f". Трек-номер: {track}" if track else "")
+    db.add(Message(assignment_id=pair.id, sender_role="santa", text=text))
+    pair.bought = True
+    notify(db, pair.receiver_id, "message")
+    db.commit()
+    return {"sent": True, "track": track}
 
 
 @router.post("/{group_id}/remind")

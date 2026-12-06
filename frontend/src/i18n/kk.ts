@@ -405,7 +405,7 @@ export const kk: Partial<Dictionary> = {
   'link.searching': 'Тауарды іздеудеміз…',
   'link.found': 'Атауы, фотосы және бағасы сайттан алынды. Тексеріп, сақтаңыз.',
   'delivery.title': 'Жеткізу мекенжайы',
-  'delivery.note': 'Мекенжай сақталады және сыйлаушыдан жасырын қалады. Жеткізу қызметі әлі қосылмаған.',
+  'delivery.note': 'Мекенжай сақталады және сыйлаушыдан жасырын қалады.',
   'delivery.city': 'Қала',
   'delivery.point': 'Беру пункті немесе мекенжай',
   'delivery.point.placeholder': 'Беру пунктін таңдаңыз',
@@ -520,4 +520,7 @@ export const kk: Partial<Dictionary> = {
   'about.interests.placeholder': 'Тау, кофе, үстел ойындары',
   'about.empty': 'Өлшемдер мен хоббиіңізді қосыңыз',
   'about.error.long': '{max} таңбадан аспасын',
+  'delivery.send.noAddress': 'Алушы мекенжайын әлі көрсетпеді. Оған жасырын чатта жазыңыз',
+  'delivery.send.sentText': 'Дайын: алушы сыйлықтың жолда екенін жасырын чаттан білді. Ол сіздің кім екеніңізді білмейді.',
+  'delivery.entry': 'Сыйлық поштамен жіберілсе',
 }

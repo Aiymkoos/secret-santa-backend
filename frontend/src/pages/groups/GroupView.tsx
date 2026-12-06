@@ -122,6 +122,7 @@ function Body({ group }: { group: Group }) {
           <div className="list">
             <ListItem name={t('group.chat')} title={t('group.chat')} subtitle={t('group.chat.sub')} chevron onClick={() => navigate(`${base}/chat`)} />
             <ListItem name={t('pool.title')} title={t('pool.title')} chevron onClick={() => navigate(`${base}/pool`)} />
+            <ListItem name={t('delivery.title')} title={t('delivery.title')} subtitle={t('delivery.entry')} chevron onClick={() => navigate(`${base}/delivery`)} />
             <ListItem
               name="М"
               title={t('group.myWishlist')}

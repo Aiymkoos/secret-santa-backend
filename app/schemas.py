@@ -90,6 +90,14 @@ class DeliveryIn(BaseModel):
     comment: str = Field(default="", max_length=1000)
 
 
+class SendGiftIn(BaseModel):
+    track: str = Field(default="", max_length=100)
+
+
+class LinkPreviewIn(BaseModel):
+    url: str = Field(min_length=8, max_length=2048)
+
+
 class NotificationPreferencesIn(BaseModel):
     draw: bool = True
     chat: bool = True

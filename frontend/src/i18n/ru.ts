@@ -403,7 +403,7 @@ export const ru = {
   'link.searching': 'Ищем товар…',
   'link.found': 'Название, фото и цена подтянулись с сайта. Проверьте и сохраните.',
   'delivery.title': 'Адрес доставки',
-  'delivery.note': 'Адрес сохранится и останется скрытым от дарителя. Сервис доставки пока не подключён.',
+  'delivery.note': 'Адрес сохранится и останется скрытым от дарителя.',
   'delivery.city': 'Город',
   'delivery.point': 'Пункт выдачи или адрес',
   'delivery.point.placeholder': 'Выберите пункт выдачи',
@@ -518,6 +518,9 @@ export const ru = {
   'about.interests.placeholder': 'Горы, кофе, настолки',
   'about.empty': 'Добавьте размеры и увлечения',
   'about.error.long': 'Не больше {max} символов',
+  'delivery.send.noAddress': 'Получатель ещё не указал адрес. Напишите ему в анонимном чате',
+  'delivery.send.sentText': 'Готово: получатель узнал в анонимном чате, что подарок в пути. Кто вы, он не знает.',
+  'delivery.entry': 'Если подарок пришлют по почте',
 }
 
 export type Dictionary = typeof ru

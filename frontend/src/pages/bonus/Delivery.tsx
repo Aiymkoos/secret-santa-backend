@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { bonusApi } from '../../api/bonus'
 import type { DeliveryAddress } from '../../api/types'
+import { ApiError } from '../../api/http'
 import { generalErrorKey } from '../../auth/errors'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
@@ -90,9 +91,28 @@ export function SendGift() {
   const navigate = useNavigate()
   const groupId = useGroupId()
   const { data } = useAsync(() => bonusApi.getRecipientDelivery(groupId), groupId)
+  const [track, setTrack] = useState('')
+  const [sent, setSent] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function send(event: FormEvent) {
+    event.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      await bonusApi.sendGift(groupId, track.trim())
+      setSent(true)
+    } catch (e) {
+      setError(e instanceof ApiError && e.status === 409 ? t('delivery.send.noAddress') : t(generalErrorKey(e)))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <main className="screen">
-      <div className="stack">
+      <form className="stack" onSubmit={send}>
         <div className="stack__grow">
           <TopBar fallback={`/groups/${groupId}/recipient`} />
           <ScreenHeader title={t('delivery.send.title')} />
@@ -100,12 +120,21 @@ export function SendGift() {
           <div className="list">
             <ListItem name={t('delivery.send.city')} title={t('delivery.send.city')} subtitle={data?.city || '—'} />
             <ListItem name={t('delivery.send.method')} title={t('delivery.send.method')} subtitle={t('delivery.send.pickup')} />
-            <ListItem name={t('delivery.send.track')} title={t('delivery.send.track')} subtitle={t('delivery.send.trackHint')} />
           </div>
+          {!sent && <Input label={t('delivery.send.track')} hint={t('delivery.send.trackHint')} placeholder="KZ123456789" value={track} onChange={(e) => setTrack(e.target.value)} />}
+          {sent && <p className="title-block__subtitle">{t('delivery.send.sentText')}</p>}
+          {error && (
+            <p className="form-error" role="alert">
+              {error}
+            </p>
+          )}
         </div>
-        <p className="title-block__subtitle">{t('delivery.send.unavailable')}</p>
-        <Button onClick={() => navigate(`/groups/${groupId}/recipient`)}>{t('delivery.send.back')}</Button>
-      </div>
+        {sent ? (
+          <Button type="button" onClick={() => navigate(`/groups/${groupId}/recipient`)}>{t('delivery.send.back')}</Button>
+        ) : (
+          <Button type="submit" loading={busy} disabled={!data}>{t('delivery.send.done')}</Button>
+        )}
+      </form>
     </main>
   )
 }
