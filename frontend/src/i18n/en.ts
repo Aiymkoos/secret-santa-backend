@@ -523,4 +523,5 @@ export const en: Partial<Dictionary> = {
   'delivery.send.noAddress': 'The recipient hasn’t added an address yet. Ask in the anonymous chat',
   'delivery.send.sentText': 'Done: the recipient learned in the anonymous chat that the gift is on its way. They don’t know who you are.',
   'delivery.entry': 'If your gift will be sent by post',
+  'group.chat.santaSub': 'they know you, you don’t know them',
 }

@@ -521,6 +521,7 @@ export const ru = {
   'delivery.send.noAddress': 'Получатель ещё не указал адрес. Напишите ему в анонимном чате',
   'delivery.send.sentText': 'Готово: получатель узнал в анонимном чате, что подарок в пути. Кто вы, он не знает.',
   'delivery.entry': 'Если подарок пришлют по почте',
+  'group.chat.santaSub': 'он знает вас, вы его нет',
 }
 
 export type Dictionary = typeof ru

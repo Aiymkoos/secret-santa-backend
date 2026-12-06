@@ -38,11 +38,21 @@ function Thread({ thread }: { thread: ChatThread }) {
   const group = useGroup()
   const { data, loading, error, reload } = useAsync(() => giftsApi.chat(groupId, thread), `${groupId}:${thread}`)
   const [extra, setExtra] = useState<ChatMessage[]>([])
+  const [fresh, setFresh] = useState<ChatMessage[] | null>(null)
   const [text, setText] = useState('')
   const endRef = useRef<HTMLDivElement>(null)
   const name = group.data?.recipient?.name ?? ''
-  const messages = [...(data ?? []), ...extra]
-  const empty = data != null && messages.length === 0
+  const loaded = fresh ?? data
+  const known = new Set((loaded ?? []).map((m) => m.id))
+  const messages = [...(loaded ?? []), ...extra.filter((m) => !known.has(m.id))]
+  const empty = loaded != null && messages.length === 0
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      giftsApi.chat(groupId, thread).then(setFresh, () => undefined)
+    }, 4000)
+    return () => window.clearInterval(timer)
+  }, [groupId, thread])
   const giver = thread === 'giver'
   const locked = !giver && empty
 
