@@ -34,6 +34,8 @@ def group_json(g: Group, user: User) -> dict:
 
 @router.post("", status_code=201)
 def create_group(data: GroupIn, db: DB, user: CurrentUser):
+    if data.draw_date <= today():
+        raise HTTPException(422, "draw_date_too_early")
     group = Group(
         title=data.title.strip(),
         description=data.description.strip(),
@@ -109,6 +111,8 @@ def update_group(group_id: int, data: GroupIn, db: DB, user: CurrentUser):
     require_owner(group, user)
     if group.status != "open":
         raise HTTPException(409, "draw_already_done")
+    if data.draw_date != group.draw_date and data.draw_date <= today():
+        raise HTTPException(422, "draw_date_too_early")
     group.title = data.title.strip()
     if "description" in data.model_fields_set:
         group.description = data.description.strip()
@@ -222,8 +226,8 @@ def update_my_member_profile(group_id: int, data: MemberProfileIn, db: DB, user:
 
 @router.get("/{group_id}/exclusions")
 def list_exclusions(group_id: int, db: DB, user: CurrentUser):
-    group = get_group_for_member(db, group_id, user)
-    require_owner(group, user)
+    """Исключения видны всем участникам, чтобы организатор не мог незаметно подстроить жеребьёвку."""
+    get_group_for_member(db, group_id, user)
     rows = db.scalars(select(Exclusion).where(Exclusion.group_id == group_id))
     return [{"id": e.id, "giver_id": e.giver_id, "receiver_id": e.receiver_id} for e in rows]
 

@@ -27,6 +27,7 @@ def register(data: RegisterIn, request: Request, db: DB):
     try:
         db.commit()
     except IntegrityError:
+        db.rollback()
         raise HTTPException(409, "email_taken")
     return make_token(user)
 
