@@ -10,6 +10,7 @@ export interface RegisterPayload {
   name: string
   email: string
   password: string
+  language?: 'kk' | 'ru' | 'en'
 }
 
 export interface LoginPayload {

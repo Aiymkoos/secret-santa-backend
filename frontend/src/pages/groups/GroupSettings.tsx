@@ -28,7 +28,7 @@ export default function GroupSettings() {
     } catch {
       setBusy(false)
       setModal(null)
-      setError('Не удалось выполнить действие. После жеребьёвки выйти из группы нельзя.')
+      setError(t('gsettings.error'))
     }
   }
 

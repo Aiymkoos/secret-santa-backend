@@ -31,7 +31,7 @@ export default function NotificationsFeed() {
             </div>
           )}
           {error != null && <Button onClick={reload}>{t('common.retry')}</Button>}
-          {data?.length === 0 && <p>Пока нет уведомлений.</p>}
+          {data?.length === 0 && <p>{t('notifs.empty')}</p>}
           {data && (
             <div className="block">
               <SectionLabel>{t('notifs.earlier')}</SectionLabel>

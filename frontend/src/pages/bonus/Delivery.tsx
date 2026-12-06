@@ -67,9 +67,10 @@ function Form({ initial }: { initial: DeliveryAddress }) {
 }
 
 export function DeliveryAddressPage() {
+  const { t } = useI18n()
   const groupId = useGroupId()
   const { data, loading, error, reload } = useAsync(() => bonusApi.getDelivery(groupId).then((a) => a ?? EMPTY), groupId)
-  if (error) return <main className="screen"><TopBar fallback={`/groups/${groupId}`} /><p role="alert">Не удалось загрузить адрес.</p><Button onClick={reload}>Повторить</Button></main>
+  if (error) return <main className="screen"><TopBar fallback={`/groups/${groupId}`} /><p role="alert">{t('common.loadError')}</p><Button onClick={reload}>{t('common.retry')}</Button></main>
   if (loading || !data) {
     return (
       <main className="screen">
@@ -102,8 +103,8 @@ export function SendGift() {
             <ListItem name={t('delivery.send.track')} title={t('delivery.send.track')} subtitle={t('delivery.send.trackHint')} />
           </div>
         </div>
-        <p className="title-block__subtitle">Отправка через службу доставки пока не подключена.</p>
-        <Button onClick={() => navigate(`/groups/${groupId}/recipient`)}>Назад к получателю</Button>
+        <p className="title-block__subtitle">{t('delivery.send.unavailable')}</p>
+        <Button onClick={() => navigate(`/groups/${groupId}/recipient`)}>{t('delivery.send.back')}</Button>
       </div>
     </main>
   )

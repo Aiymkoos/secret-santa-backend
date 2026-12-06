@@ -29,7 +29,7 @@ export default function GroupProgress() {
           {error != null && (
             <div className="stack__center">
               <p className="form-error" role="alert">
-                {error instanceof ApiError && error.status === 403 ? 'Общий прогресс виден только организатору группы.' : t('common.loadError')}
+                {error instanceof ApiError && error.status === 403 ? t('progress.ownerOnly') : t('common.loadError')}
               </p>
               {!(error instanceof ApiError && error.status === 403) && (
                 <Button variant="secondary" onClick={reload}>

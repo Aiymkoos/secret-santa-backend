@@ -20,7 +20,7 @@ interface Errors {
 }
 
 export default function Register() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { signIn } = useAuth()
   const navigate = useNavigate()
   const { next, afterAuth, search } = useNextPath()
@@ -51,6 +51,7 @@ export default function Register() {
         name: name.trim(),
         email: email.trim(),
         password,
+        language: lang,
       })
       signIn(access_token)
       if (next.startsWith('/invite/')) navigate(afterAuth, { replace: true })

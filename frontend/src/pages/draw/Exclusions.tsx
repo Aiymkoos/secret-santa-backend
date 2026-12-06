@@ -31,7 +31,7 @@ function Editor({ group, initial }: { group: Group; initial: ExclusionPair[] }) 
   function addPair() {
     if (a === b) return setPairError(t('exclusions.error.same'))
     if (pairs.some((p) => (p.a === a && p.b === b) || (p.a === b && p.b === a))) return setPairError(t('exclusions.error.exists'))
-    if (!USE_MOCKS && reason.trim()) return setPairError('Причина пока не сохраняется. Оставьте поле пустым.')
+    if (!USE_MOCKS && reason.trim()) return setPairError(t('exclusions.error.reason'))
     setPairs([...pairs, { id: Date.now(), a, b, reason: reason.trim() }])
     setAdding(false)
     setReason('')

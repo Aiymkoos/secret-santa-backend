@@ -2,13 +2,24 @@ import type { Language } from '../i18n'
 
 const LOCALES: Record<Language, string> = { ru: 'ru-RU', kk: 'kk-KZ', en: 'en-GB' }
 
+const KK_MONTHS = ['қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан']
+
+/** Не во всех браузерах есть казахские названия месяцев, поэтому для kk они свои. */
+function kkDate(iso: string, short: boolean) {
+  const date = new Date(iso)
+  const month = KK_MONTHS[date.getMonth()]
+  return `${date.getDate()} ${short ? month.slice(0, 3) : month}`
+}
+
 /** «25 декабря» */
 export function formatDayMonth(iso: string, lang: Language) {
+  if (lang === 'kk') return kkDate(iso, false)
   return new Intl.DateTimeFormat(LOCALES[lang], { day: 'numeric', month: 'long' }).format(new Date(iso))
 }
 
 /** «5 дек» */
 export function formatDayMonthShort(iso: string, lang: Language) {
+  if (lang === 'kk') return kkDate(iso, true)
   return new Intl.DateTimeFormat(LOCALES[lang], { day: 'numeric', month: 'short' })
     .format(new Date(iso))
     .replace('.', '')
@@ -32,7 +43,7 @@ export function dmyToIso(value: string) {
 
 /** 30000 → «30 000» */
 export function formatMoney(value: number, lang: Language) {
-  return new Intl.NumberFormat(LOCALES[lang]).format(value)
+  return new Intl.NumberFormat(lang === 'en' ? 'en-GB' : 'ru-RU').format(value)
 }
 
 export function firstLetter(name: string) {

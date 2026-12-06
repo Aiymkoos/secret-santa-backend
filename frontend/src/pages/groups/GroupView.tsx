@@ -80,7 +80,7 @@ function Body({ group }: { group: Group }) {
         <div className="stack__grow">
           {header}
           <Progress label={t('group.progress.wishlists')} done={filled} total={total} />
-          <ListItem name="М" title={t('group.myWishlist')} subtitle={tPlural('group.wishlistItems', group.my_wishlist_count, { count: group.my_wishlist_count })} chevron onClick={() => navigate(`${base}/wishlist`)} />
+          <ListItem name={t('group.myWishlist')} title={t('group.myWishlist')} subtitle={tPlural('group.wishlistItems', group.my_wishlist_count, { count: group.my_wishlist_count })} chevron onClick={() => navigate(`${base}/wishlist`)} />
           <div className="block">
             <SectionLabel>{t('group.members')}</SectionLabel>
             <div className="list">{group.members.map((m) => memberRow(m, ready, t))}</div>
@@ -118,8 +118,8 @@ function Body({ group }: { group: Group }) {
             {recipient && <ListItem name={recipient.name} title={recipient.name} subtitle={t('group.recipient.hint')} chevron onClick={() => navigate(`${base}/recipient`)} />}
           </div>
           <div className="list">
-            <ListItem name="Ч" title={t('group.chat')} subtitle={t('group.chat.sub')} chevron onClick={() => navigate(`${base}/chat`)} />
-            <ListItem name="С" title={t('pool.title')} chevron onClick={() => navigate(`${base}/pool`)} />
+            <ListItem name={t('group.chat')} title={t('group.chat')} subtitle={t('group.chat.sub')} chevron onClick={() => navigate(`${base}/chat`)} />
+            <ListItem name={t('pool.title')} title={t('pool.title')} chevron onClick={() => navigate(`${base}/pool`)} />
             <ListItem
               name="М"
               title={t('group.myWishlist')}
