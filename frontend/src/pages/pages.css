@@ -1,0 +1,151 @@
+.welcome__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-32);
+}
+.welcome__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+.welcome__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+}
+
+.stub {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-12);
+  text-align: center;
+}
+
+/* ---------- общие блоки экранов статуса / профиля ---------- */
+.screen__header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-12);
+  text-align: center;
+}
+.status {
+  align-items: center;
+  gap: var(--space-24);
+  text-align: center;
+}
+.status__text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-12);
+}
+.status .form__actions {
+  width: 100%;
+}
+.subtitle__accent {
+  font-weight: 500;
+  color: var(--text-strong-100);
+  word-break: break-all;
+}
+.meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--text-sub-500);
+}
+.meta li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.profile .form {
+  align-items: stretch;
+}
+.avatar-picker {
+  position: relative;
+  align-self: center;
+  width: 140px;
+  height: 140px;
+  cursor: pointer;
+}
+.avatar-picker__circle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border: 4px solid var(--text-strong-100);
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--bg-surface-900);
+  font-size: 48px;
+  font-weight: 600;
+  color: var(--text-on-brand);
+}
+.avatar-picker__circle img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.avatar-picker__badge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--bg-cream);
+  color: var(--bg-brand);
+}
+.dev-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 18px;
+}
+.dev-list a {
+  color: var(--text-strong-100);
+}
+
+.wish-with-shops {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.shop-links {
+  display: flex;
+  gap: var(--space-8);
+}
+
+.shop-link {
+  flex: 1;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  background: var(--button-secondary-bg);
+  border: 1px solid var(--button-secondary-stroke);
+  color: var(--button-secondary-content);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}

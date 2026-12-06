@@ -1,0 +1,116 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg-brand);
+  color: var(--text-strong-100);
+  font-family: var(--font-family);
+  font-size: 16px;
+  line-height: 24px;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--stroke-cream);
+  outline-offset: 2px;
+}
+
+/* Экран приложения: колонка до 430px по центру (на телефоне — на всю ширину) */
+.screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 430px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: max(var(--space-40), env(safe-area-inset-top)) var(--space-24)
+    max(var(--space-24), env(safe-area-inset-bottom));
+  background-color: var(--bg-brand);
+  background-image: url('/assets/pattern.svg');
+  background-size: cover;
+  background-position: center;
+  overflow-x: clip;
+}
+
+.screen__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-32);
+  padding: var(--space-24) 0;
+}
+
+.title {
+  margin: 0;
+  text-align: center;
+  text-wrap: pretty;
+  font-weight: 600;
+}
+.title--h1 {
+  font-size: 32px;
+  line-height: 38px;
+  letter-spacing: -0.48px;
+  white-space: pre-line;
+}
+.title--h2 {
+  font-size: 28px;
+  line-height: 34px;
+  letter-spacing: -0.42px;
+}
+
+.subtitle {
+  margin: 0;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--text-sub-500);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+}
+.form__fields,
+.form__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+.form-error {
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--text-error);
+}

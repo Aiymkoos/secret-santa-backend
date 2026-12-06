@@ -28,6 +28,7 @@ def group_json(g: Group, user: User) -> dict:
         "gift_date": g.gift_date,
         "status": g.status,
         "role": "organizer" if g.owner_id == user.id else "member",
+        "owner_id": g.owner_id,
         "invite_code": g.invite_code,
     }
 

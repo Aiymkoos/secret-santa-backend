@@ -1,0 +1,32 @@
+.tree {
+  position: relative;
+  flex: 1;
+  min-height: 220px;
+}
+.tree__art {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 354px;
+  height: 400px;
+}
+.tree__item {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tree__item > svg {
+  display: block;
+  flex: none;
+}
+.tree__card {
+  width: 98px;
+  height: 108px;
+  background: var(--bg-inverse);
+}
+.tree__photo {
+  display: block;
+  max-width: none;
+  user-select: none;
+}

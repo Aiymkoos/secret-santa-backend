@@ -1,0 +1,13 @@
+<svg width="120" height="120" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect x="27" y="15" width="66" height="90" rx="5"  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#E2CCA3"/>
+<rect x="37" y="32" width="12" height="12" rx="2"  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#E2CCA3"/>
+<path d="M58 38H84" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#E2CCA3" />
+<rect x="37" y="54" width="12" height="12" rx="2"  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#E2CCA3"/>
+<path d="M58 60H84" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#E2CCA3" />
+<rect x="37" y="76" width="12" height="12" rx="2"  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#E2CCA3"/>
+<path d="M58 82H84" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#E2CCA3" />
+<path d="M39 38L43 42L48 34" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#E2CCA3" />
+<path d="M104 22L105.32 26.68L110 28L105.32 29.32L104 34L102.68 29.32L98 28L102.68 26.68Z" fill="#F3ECE0"/>
+<path d="M12 44L13.32 48.68L18 50L13.32 51.32L12 56L10.68 51.32L6 50L10.68 48.68Z" fill="#F3ECE0"/>
+<path d="M102 96L102.88 99.12L106 100L102.88 100.88L102 104L101.12 100.88L98 100L101.12 99.12Z" fill="#F3ECE0"/>
+</svg>

@@ -1,0 +1,77 @@
+/* Токены из Figma «Хакатон» (стайлгайд). Названия повторяют переменные макета. */
+@font-face {
+  font-family: 'Open Runde';
+  src: url('/fonts/OpenRunde-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Open Runde';
+  src: url('/fonts/OpenRunde-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Open Runde';
+  src: url('/fonts/OpenRunde-Semibold.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Open Runde';
+  src: url('/fonts/OpenRunde-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  /* цвета */
+  --bg-brand: #6f1611;
+  --bg-inverse: #f8f7ff;
+  --bg-input-on-brand: rgba(255, 255, 255, 0.1);
+  --stroke-input-on-brand: rgba(255, 255, 255, 0.15);
+  --bg-cream: #f3ece0;
+  --bg-surface-900: rgba(255, 255, 255, 0.09);
+  --stroke-soft-700: rgba(255, 255, 255, 0.22);
+  --icon-strong-100: rgba(255, 255, 255, 0.95);
+  --stroke-cream: #e2cca3;
+  --stroke-error: #ff6b6b;
+  --text-strong-100: rgba(255, 255, 255, 0.95);
+  --text-sub-500: rgba(255, 255, 255, 0.54);
+  --text-on-brand: #fefcff;
+  --text-placeholder-on-brand: rgba(243, 175, 166, 0.6);
+  --text-error: #ff6b6b;
+  --button-primary-bg: #f8f7ff;
+  --button-primary-content: #3c0a08;
+  --button-secondary-bg: rgba(255, 255, 255, 0.1);
+  --button-secondary-stroke: rgba(255, 255, 255, 0.15);
+  --button-secondary-content: #fefcff;
+
+  /* отступы */
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-40: 40px;
+
+  /* размеры и скругления */
+  --size-button-height: 52px;
+  --size-input-height: 44px;
+  --radius-full: 9999px;
+
+  /* типографика */
+  --font-family: 'Open Runde', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+}
+
+:root {
+  --bg-raised-800: rgba(255, 255, 255, 0.15);
+  --bg-modal: #7a1c16;
+  --scrim: rgba(60, 10, 8, 0.4);
+  --progress-fill: #e8b84a;
+  --on-danger: #3d0a0a;
+  --danger-tile: rgba(255, 107, 107, 0.18);
+}

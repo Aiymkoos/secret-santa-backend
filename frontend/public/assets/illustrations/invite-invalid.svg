@@ -1,0 +1,14 @@
+<svg width="120" height="120" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M8 60C8 53.3726 13.3726 48 20 48H42C48.6274 48 54 53.3726 54 60C54 66.6274 48.6274 72 42 72H20C13.3726 72 8 66.6274 8 60Z" fill="#E2CCA3"/>
+<path d="M66 60C66 53.3726 71.3726 48 78 48H100C106.627 48 112 53.3726 112 60C112 66.6274 106.627 72 100 72H78C71.3726 72 66 66.6274 66 60Z" fill="#E2CCA3"/>
+<path d="M60 30V40" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#E2CCA3" />
+<path d="M50 34L54 42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#E2CCA3" />
+<path d="M70 34L66 42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#E2CCA3" />
+<path d="M60 80V90" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#E2CCA3" />
+<path d="M50 86L54 78" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#E2CCA3" />
+<path d="M70 86L66 78" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#E2CCA3" />
+<path d="M104 14L105.32 18.68L110 20L105.32 21.32L104 26L102.68 21.32L98 20L102.68 18.68Z" fill="#F3ECE0"/>
+<path d="M14 18L14.88 21.12L18 22L14.88 22.88L14 26L13.12 22.88L10 22L13.12 21.12Z" fill="#F3ECE0"/>
+<path d="M104 96L104.88 99.12L108 100L104.88 100.88L104 104L103.12 100.88L100 100L103.12 99.12Z" fill="#F3ECE0"/>
+<path d="M16 96L16.88 99.12L20 100L16.88 100.88L16 104L15.12 100.88L12 100L15.12 99.12Z" fill="#F3ECE0"/>
+</svg>

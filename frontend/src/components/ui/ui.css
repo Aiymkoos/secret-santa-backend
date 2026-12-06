@@ -1,0 +1,271 @@
+/* ---------- Button ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  width: 100%;
+  height: var(--size-button-height);
+  padding: 0 var(--space-24);
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+  white-space: nowrap;
+  transition: opacity 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+}
+.btn:hover:not(:disabled) {
+  opacity: 0.92;
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+.btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(226, 204, 163, 0.55);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn--primary {
+  background: var(--button-primary-bg);
+  color: var(--button-primary-content);
+}
+.btn--secondary {
+  background: var(--button-secondary-bg);
+  border-color: var(--button-secondary-stroke);
+  color: var(--button-secondary-content);
+}
+.btn--ghost {
+  background: transparent;
+  color: var(--text-strong-100);
+}
+.btn--danger {
+  background: var(--text-error);
+  color: var(--on-danger);
+}
+.btn__icon {
+  display: inline-flex;
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.btn__spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Back button ---------- */
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--button-secondary-stroke);
+  border-radius: var(--radius-full);
+  background: var(--button-secondary-bg);
+  color: var(--text-strong-100);
+}
+.back-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(226, 204, 163, 0.55);
+}
+
+/* ---------- Input ---------- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  width: 100%;
+}
+.field__label {
+  padding: 0 var(--space-16);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--text-sub-500);
+}
+.field__control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--size-input-height);
+  padding: 0 var(--space-12) 0 var(--space-20);
+  border: 1px solid var(--stroke-input-on-brand);
+  border-radius: var(--radius-full);
+  background: var(--bg-input-on-brand);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.field__control:focus-within {
+  /* Figma: border 2px #E8B84A; padding уменьшен на 1px, чтобы контент не прыгал */
+  border: 2px solid var(--progress-fill);
+  padding: 0 calc(var(--space-12) - 1px) 0 calc(var(--space-20) - 1px);
+}
+.field--error .field__control {
+  border-color: var(--stroke-error);
+}
+.field--error .field__control:focus-within {
+  border-color: var(--stroke-error);
+}
+.field__input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--text-on-brand);
+}
+.field__input:focus,
+.field__input:focus-visible {
+  outline: none;
+}
+.field__input::placeholder {
+  color: var(--text-placeholder-on-brand);
+}
+.field__input:-webkit-autofill {
+  -webkit-text-fill-color: var(--text-on-brand);
+  transition: background-color 9999s ease-out;
+}
+.field__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-strong-100);
+}
+.field__helper {
+  margin: 0;
+  padding: 0 var(--space-16);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--text-sub-500);
+}
+.field__helper--error {
+  color: var(--text-error);
+}
+.field__helper--error a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ---------- Divider «или» ---------- */
+.divider-or {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-12);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--text-sub-500);
+}
+.divider-or::before,
+.divider-or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--stroke-input-on-brand);
+}
+
+/* ---------- Footer auth link ---------- */
+.footer-link {
+  margin: 0;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--text-sub-500);
+}
+.footer-link a {
+  color: var(--text-strong-100);
+}
+.footer-link a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- Icon badge (круглая плашка 96px с иконкой) ---------- */
+.icon-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 96px;
+  height: 96px;
+  border: 2px solid var(--stroke-soft-700);
+  border-radius: var(--radius-full);
+  background: var(--bg-surface-900);
+  color: var(--bg-cream);
+}
+
+/* ---------- Segmented control ---------- */
+.segmented {
+  display: flex;
+  gap: var(--space-4);
+  height: var(--size-input-height);
+  padding: var(--space-4);
+  border: 1px solid var(--stroke-input-on-brand);
+  border-radius: var(--radius-full);
+  background: var(--bg-input-on-brand);
+}
+.segmented__item {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 var(--space-8);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  color: var(--text-sub-500);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.segmented__item[aria-checked='true'] {
+  background: var(--bg-surface-900);
+  color: var(--text-on-brand);
+}
+.segmented__item:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(226, 204, 163, 0.6);
+}
+.field__label--strong {
+  color: var(--text-strong-100);
+}
+
+/* ---------- Spinner на весь экран ---------- */
+.page-spinner {
+  align-self: center;
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--stroke-soft-700);
+  border-top-color: var(--bg-cream);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
